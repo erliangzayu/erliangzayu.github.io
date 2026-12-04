@@ -3,29 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OC 角色数据配置工具 - 智能多轴联动终极版</title>
+    <title>OC 角色数据配置工具</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* 精细化表格与输入框样式 */
-        .table-input { 
-            @apply border border-gray-200 px-1 py-0.5 w-full rounded focus:outline-none focus:border-blue-500 text-[11px] text-center bg-transparent text-gray-800 placeholder-gray-400 transition-colors; 
+        .table-input {
+            @apply border border-gray-200 px-1 py-0.5 w-full rounded focus:outline-none focus:border-blue-500 text-[11px] text-center bg-transparent text-gray-800 placeholder-gray-400 transition-colors;
         }
         .table-input:focus {
             @apply bg-white shadow-sm border-blue-400;
         }
-        .table-select { 
-            @apply border border-gray-200 px-0.5 py-0.5 rounded focus:outline-none focus:border-blue-500 text-[10px] bg-gray-50/80 text-gray-700 font-medium text-center; 
+        .table-select {
+            @apply border border-gray-200 px-0.5 py-0.5 rounded focus:outline-none focus:border-blue-500 text-[10px] bg-gray-50/80 text-gray-700 font-medium text-center;
         }
         .tab-btn-active { @apply border-b-2 border-blue-600 text-blue-600 font-bold bg-white; }
-        .excel-cell { 
-            @apply p-1 border-r border-b border-gray-200 transition-all duration-150 align-top bg-white/50 relative; 
+        .excel-cell {
+            @apply p-1 border-r border-b border-gray-200 transition-all duration-150 align-top bg-white/50 relative;
         }
         .excel-cell:hover {
             @apply bg-slate-50/80;
         }
         .cell-mandatory { @apply bg-amber-50/60 border-amber-200; }
         .cell-mandatory:hover { @apply bg-amber-50/90; }
-        
+
+        .invalid-area { border: 1px dashed #ef4444 !important; background-color: #fef2f2 !important; }
+
         .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 
@@ -39,20 +41,24 @@
         }
         .sticky-col-time {
             position: sticky;
-            left: 40px; 
+            left: 40px;
             z-index: 10;
             background-color: #f1f5f9 !important;
             box-shadow: 3px 0 6px -2px rgba(0,0,0,0.12);
         }
-        
+
         thead tr th.sticky-col-check { z-index: 30; top: 0; }
         thead tr th.sticky-col-time { z-index: 30; top: 0; }
+
+        .issue-row { @apply flex items-start gap-2 px-3 py-2 rounded-lg border text-xs; cursor: pointer; }
+        .issue-error { @apply bg-red-50 border-red-200 text-red-700; }
+        .issue-warn { @apply bg-amber-50 border-amber-200 text-amber-700; }
     </style>
 </head>
 <body class="bg-slate-100 h-screen flex flex-col font-sans overflow-hidden text-slate-800">
 
     <datalist id="location-list">
-        <option value="福源堂"><option value="九木酒屋"><option value="摸鱼网咖"><option value="LF 一中"><option value="肆的家"><option value="艺术街区"><option value="Valmont Plaza 购物中心"><option value="白日 Livehouse"> <option value="警署"><option value="旧港码头"><option value="旧港集市"><option value="小林的算命摊"> <option value="八爪胡同"><option value="真辉的公寓"><option value="小林的阁楼"><option value="融大附中"> <option value="市民公园"><option value="晴南的家"><option value="6-11 便利店"><option value="幻日乐队排练室"> <option value="Wesley 的家"><option value="奶奶的杂货铺"><option value="雾港仓库"><option value="Berlon 家老宅"> <option value="渔场"><option value="地下拳场"><option value="能乐町"><option value="悠真的出租屋"> <option value="Olivia 的出租屋"><option value="深蓝海岸"><option value="Adriana 的房车"><option value="水怪出没区"> <option value="Felix 的住所"><option value="猎人小屋"><option value="Valmont's 会员商店"><option value="CULF/LF 大学城"> <option value="凌的单人公寓"><option value="在地铁上"><option value="魔鬼鱼号">
+        <option value="福源堂"><option value="九木酒屋"><option value="摸鱼网咖"><option value="LF一中"><option value="肆的家"><option value="艺术街区"><option value="Valmont Plaza 购物中心"><option value="白日 Livehouse"><option value="警署"><option value="旧港码头"><option value="旧港集市"><option value="小林的算命摊"><option value="八爪胡同"><option value="真辉的公寓"><option value="小林的阁楼"><option value="融大附中"><option value="市民公园"><option value="晴南的家"><option value="6-11便利店"><option value="幻日乐队排练室"><option value="Wesley的家"><option value="奶奶的杂货铺"><option value="雾港仓库"><option value="Berlon家老宅"><option value="渔场"><option value="地下拳场"><option value="能乐町"><option value="悠真的出租屋"><option value="Olivia的出租屋"><option value="深蓝海岸"><option value="Adriana的房车"><option value="水怪出没区"><option value="Felix的住所"><option value="猎人小屋"><option value="Valmont's 会员商店"><option value="CULF/LF大学城"><option value="凌的单人公寓"><option value="在地铁上"><option value="魔鬼鱼号">
     </datalist>
 
     <header class="bg-white border-b border-slate-200 px-6 py-2.5 flex justify-between items-center shrink-0 shadow-sm z-30">
@@ -92,11 +98,12 @@
                 <button onclick="switchTab('m2')" id="tab-m2" class="px-4 py-2.5 hover:text-blue-600 border-r border-slate-200 transition-all">2. 全天日程总表 (00:00-24:00)</button>
                 <button onclick="switchTab('m3')" id="tab-m3" class="px-4 py-2.5 hover:text-blue-600 border-r border-slate-200 transition-all flex items-center gap-1.5">3. 必然随机事件库 <span id="m3-badge" class="bg-amber-500 text-white font-mono rounded-full px-1.5 text-[10px] scale-90 hidden">0</span></button>
                 <button onclick="switchTab('m4')" id="tab-m4" class="px-4 py-2.5 hover:text-blue-600 border-r border-slate-200 transition-all">4. 真随机事件池</button>
-                <button onclick="switchTab('m5')" id="tab-m5" class="px-4 py-2.5 hover:text-blue-600 transition-all flex items-center gap-1.5">5. 地点随机话术池 <span id="m5-badge" class="bg-indigo-500 text-white font-mono rounded-full px-1.5 text-[10px] scale-90 hidden">0</span></button>
+                <button onclick="switchTab('m5')" id="tab-m5" class="px-4 py-2.5 hover:text-blue-600 border-r border-slate-200 transition-all flex items-center gap-1.5">5. 地点随机话术池 <span id="m5-badge" class="bg-indigo-500 text-white font-mono rounded-full px-1.5 text-[10px] scale-90 hidden">0</span></button>
+                <button onclick="switchTab('m6')" id="tab-m6" class="px-4 py-2.5 hover:text-blue-600 transition-all flex items-center gap-1.5">6. 校验清单 <span id="m6-badge" class="bg-red-500 text-white font-mono rounded-full px-1.5 text-[10px] scale-90 hidden">0</span></button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4 custom-scroll bg-slate-50/30">
-                
+
                 <div id="content-m1" class="tab-content space-y-4">
                     <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-sm max-w-xl space-y-4">
                         <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">角色核心参数</h3>
@@ -191,6 +198,13 @@
                         </table>
                     </div>
                 </div>
+
+                <div id="content-m6" class="tab-content hidden space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-lg shadow-sm p-3 text-xs text-slate-500">
+                        🛡️ 校验规则：地点需与 areaData.json 中的 `smallArea` 完全一致；必选随机分支概率合计应为 100%；真随机概率 0–100；时间格式 `HH:MM-HH:MM`；触发周为 0–6。点击任意条目可定位到对应格子。
+                    </div>
+                    <div id="issue-panel" class="space-y-1.5"></div>
+                </div>
             </div>
         </section>
 
@@ -211,17 +225,28 @@
             TIME_SLOTS.push(`${pH}:30–${(h + 1).toString().padStart(2, '0')}:00`);
         }
 
-        let MANDATORY_BRANCHES_DATA = {};  
-        let LOCATION_TEXTS_CACHE = {}; 
+        // 与 areaData.json 的 smallArea 精确对齐（校验基准）
+        const VALID_AREAS = [
+            "福源堂","九木酒屋","摸鱼网咖","LF一中","肆的家","艺术街区","Valmont Plaza 购物中心",
+            "白日 Livehouse","警署","旧港码头","旧港集市","小林的算命摊","八爪胡同","真辉的公寓",
+            "小林的阁楼","融大附中","市民公园","晴南的家","6-11便利店","幻日乐队排练室","Wesley的家",
+            "奶奶的杂货铺","雾港仓库","Berlon家老宅","渔场","地下拳场","能乐町","悠真的出租屋",
+            "Olivia的出租屋","深蓝海岸","Adriana的房车","水怪出没区","Felix的住所","猎人小屋",
+            "Valmont's 会员商店","CULF/LF大学城","凌的单人公寓","在地铁上","魔鬼鱼号"
+        ];
+        const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/;
+
+        let MANDATORY_BRANCHES_DATA = {};
+        let LOCATION_TEXTS_CACHE = {};
 
         function initTimelineTable() {
             const tbody = document.getElementById('tbody-timeline');
             tbody.innerHTML = "";
-            
+
             TIME_SLOTS.forEach((slot, index) => {
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50/80 transition-colors";
-                
+
                 let dayCells = "";
                 for (let d = 0; d <= 6; d++) {
                     dayCells += `
@@ -375,24 +400,22 @@
             root.querySelectorAll('input').forEach(input => { input.addEventListener('input', updateLivePreview); });
         }
 
-                // 核心修复 1：结构性更新增加 skipSave 参数，阻止对老旧残余 DOM 节点的反向保存还原
         function addBranchRow(cacheKey) {
             saveAllCurrentBranchInputs();
             if (!MANDATORY_BRANCHES_DATA[cacheKey]) MANDATORY_BRANCHES_DATA[cacheKey] = [];
             MANDATORY_BRANCHES_DATA[cacheKey].push({probability: 0, area: '', type: 'rest', action: ''});
-            updateStructure(true); // 传入 true 跳过重新读取老旧 DOM 结构
+            updateStructure(true);
         }
 
-        // 核心修复 2：精准删除逻辑，切断死循环
         function deleteBranchRow(btn, cacheKey, bIdx) {
-            saveAllCurrentBranchInputs(); // 先把没被删除的格子内容打包存入内存
+            saveAllCurrentBranchInputs();
             if (MANDATORY_BRANCHES_DATA[cacheKey]) {
-                MANDATORY_BRANCHES_DATA[cacheKey].splice(bIdx, 1); // 放心剔除底层数组内的指定行
+                MANDATORY_BRANCHES_DATA[cacheKey].splice(bIdx, 1);
                 if (MANDATORY_BRANCHES_DATA[cacheKey].length === 0) {
                     MANDATORY_BRANCHES_DATA[cacheKey].push({probability: 100, area: '', type: 'rest', action: ''});
                 }
             }
-            updateStructure(true); // 核心修复：传入 true，强制阻止旧 HTML 残余的干扰，使删除立刻生效并重绘！
+            updateStructure(true);
         }
 
         function saveAllCurrentBranchInputs() {
@@ -417,7 +440,7 @@
 
             const newCache = {};
             const rows = tbody.querySelectorAll('.loc-text-row');
-            
+
             rows.forEach(row => {
                 const area = row.getAttribute('data-area');
                 const typeInput = row.querySelector('.loc-type-input');
@@ -445,7 +468,7 @@
         function syncLocationTextsHTML(uniqueLocations) {
             const tbody = document.getElementById('tbody-location-texts');
             const badge = document.getElementById('m5-badge');
-            
+
             saveAllLocationTextInputs();
 
             if (uniqueLocations.size === 0) {
@@ -460,7 +483,7 @@
             let html = "";
             Array.from(uniqueLocations).sort().forEach(key => {
                 const [area, type] = key.split('|||');
-                const textList = LOCATION_TEXTS_CACHE[key] || [""]; 
+                const textList = LOCATION_TEXTS_CACHE[key] || [""];
                 if (textList.length === 0) textList.push("");
 
                 let inputsHtml = `<div class="space-y-1.5 py-1 text-list-container">`;
@@ -468,7 +491,7 @@
                     inputsHtml += `
                         <div class="flex items-center gap-2 text-item-row">
                             <span class="text-[10px] text-slate-400 font-mono w-5 shrink-0 text-right">#${tIdx+1}</span>
-                            <input type="text" value="${textVal.replace(/"/g, '&quot;')}" placeholder="请输入独立话术内容" 
+                            <input type="text" value="${textVal.replace(/"/g, '&quot;')}" placeholder="请输入独立话术内容"
                                    class="flex-1 border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-blue-500 bg-slate-50/50 focus:bg-white loc-text-input text-center transition-all">
                             <button onclick="deleteTextRow(this)" class="text-slate-300 hover:text-red-500 text-sm px-1 font-bold transition">×</button>
                         </div>
@@ -480,7 +503,7 @@
                     <tr class="loc-text-row align-top" data-area="${area.replace(/"/g, '&quot;')}">
                         <td class="p-2 border-r font-semibold text-slate-700 text-center bg-slate-50/50 align-middle select-none">${area}</td>
                         <td class="p-2 border-r text-center bg-slate-50/20 px-2 align-middle">
-                            <input type="text" value="${type}" placeholder="常规(留空)" 
+                            <input type="text" value="${type}" placeholder="常规(留空)"
                                    class="w-full text-center border border-slate-200 rounded px-1.5 py-1 text-xs font-mono font-medium text-blue-600 bg-white/80 focus:bg-white shadow-inner focus:border-blue-400 focus:outline-none loc-type-input transition-all text-center">
                         </td>
                         <td class="p-2 px-3 flex items-start gap-4 bg-white">
@@ -498,12 +521,12 @@
         function addTextRow(btn) {
             const container = btn.closest('td').querySelector('.text-list-container');
             const currentIndex = container.querySelectorAll('.text-item-row').length;
-            
+
             const div = document.createElement('div');
             div.className = "flex items-center gap-2 text-item-row mt-1.5";
             div.innerHTML = `
                 <span class="text-[10px] text-slate-400 font-mono w-5 shrink-0 text-right">#${currentIndex + 1}</span>
-                <input type="text" value="" placeholder="请输入独立话术内容" 
+                <input type="text" value="" placeholder="请输入独立话术内容"
                        class="flex-1 border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-blue-500 bg-slate-50/50 focus:bg-white loc-text-input text-center transition-all">
                 <button onclick="deleteTextRow(this)" class="text-slate-300 hover:text-red-500 text-sm px-1 font-bold transition">×</button>
             `;
@@ -529,8 +552,8 @@
             };
 
             const schedulePool = {};
-            const groupMap = {}; 
-            const uniqueLocations = new Set(); 
+            const groupMap = {};
+            const uniqueLocations = new Set();
 
             Object.keys(LOCATION_TEXTS_CACHE).forEach(k => uniqueLocations.add(k));
 
@@ -556,7 +579,7 @@
                         const key = `${finalTimeRange}_G${groupId}`;
                         if (!groupMap[key]) { groupMap[key] = { timeRange: finalTimeRange, groupId: groupId, days: [] }; }
                         if (!groupMap[key].days.includes(d)) groupMap[key].days.push(d);
-                        continue; 
+                        continue;
                     }
 
                     const area = cell.querySelector('.cell-area').value.trim();
@@ -564,7 +587,7 @@
                     const action = cell.querySelector('.cell-action').value.trim();
 
                     if (!area && !action) continue;
-                    uniqueLocations.add(`${area}|||${type}`); 
+                    uniqueLocations.add(`${area}|||${type}`);
 
                     schedulePool[weekKey].schedule.push({
                         timeRange: finalTimeRange, area: area, type: type || "rest", action: action
@@ -579,12 +602,12 @@
                 const branches = MANDATORY_BRANCHES_DATA[cacheKey] || [];
 
                 branches.forEach(b => {
-                    if (!b.area && !b.action) return; 
+                    if (!b.area && !b.action) return;
                     const t = b.type || "";
-                    uniqueLocations.add(`${b.area}|||${t}`); 
+                    uniqueLocations.add(`${b.area}|||${t}`);
 
                     result.randomEvents.push({
-                        week: [...item.days].sort(), 
+                        week: [...item.days].sort(),
                         timeRange: item.timeRange, probability: b.probability,
                         area: b.area, type: t || "rest", action: b.action, isMandatory: true
                     });
@@ -599,7 +622,7 @@
                 const actVal = els[6].value.trim();
                 if (!areaVal && !actVal) return;
 
-                uniqueLocations.add(`${areaVal}|||${typeVal}`); 
+                uniqueLocations.add(`${areaVal}|||${typeVal}`);
 
                 result.randomEvents.push({
                     week: parseWeeks(els[1].value), timeRange: els[2].value.trim(), probability: parseInt(els[3].value, 10) || 0,
@@ -624,6 +647,91 @@
 
             document.getElementById('json-output').textContent = JSON.stringify(result, null, 2);
             return { detectedMandatories, uniqueLocations };
+        }
+
+        // ============ 校验 ============
+        function runValidation() {
+            const issues = [];
+            const add = (level, msg, el) => issues.push({ level, msg, el });
+
+            // 固定日程格
+            for (let d = 0; d <= 6; d++) {
+                for (let i = 0; i < TIME_SLOTS.length; i++) {
+                    const cell = document.getElementById(`cell-${d}-${i}`);
+                    if (!cell || cell.style.display === 'none') continue;
+                    if (cell.querySelector('.cell-main-dropdown').value !== 'fixed') continue;
+                    const area = cell.querySelector('.cell-area').value.trim();
+                    const action = cell.querySelector('.cell-action').value.trim();
+                    if (area && !VALID_AREAS.includes(area)) add('error', `地点「${area}」不在 areaData.json，页面可能定位不到`, cell);
+                    if (area && !action) add('warn', `「${area}」已填地点但缺少动作描述`, cell);
+                    if (!area && action) add('warn', '已填动作但未填地点', cell);
+                }
+            }
+
+            // 必选随机分支组
+            Object.keys(MANDATORY_BRANCHES_DATA).forEach(key => {
+                const branches = MANDATORY_BRANCHES_DATA[key];
+                const box = document.getElementById(`box-${key}`);
+                const sum = branches.reduce((s, b) => s + (parseInt(b.probability, 10) || 0), 0);
+                if (branches.length > 0 && sum !== 100) add('error', `随机组概率合计 ${sum}%，应为 100%`, box);
+                branches.forEach((b, idx) => {
+                    const row = document.querySelectorAll(`.branch-row[data-cache-key="${key}"]`)[idx];
+                    if (!b.area && !b.action) { add('warn', `分支 ${idx + 1} 为空`, row); return; }
+                    if (b.area && !VALID_AREAS.includes(b.area)) add('error', `分支 ${idx + 1} 地点「${b.area}」未登记`, row);
+                    if (b.area && !b.action) add('warn', `分支 ${idx + 1}「${b.area}」缺少动作`, row);
+                    if (!(b.probability > 0)) add('warn', `分支 ${idx + 1} 概率为 0`, row);
+                });
+            });
+
+            // 真随机事件
+            document.querySelectorAll('#tbody-true-random tr').forEach(row => {
+                const els = row.querySelectorAll('input');
+                if (els.length < 9) return;
+                const week = parseWeeks(els[1].value);
+                if (week.length === 0 || week.some(n => n < 0 || n > 6)) add('error', '触发周无效（应为 0-6，逗号或区间分隔）', row);
+                const tr = els[2].value.trim();
+                if (tr && !TIME_RE.test(tr)) add('error', `时间格式有误：${tr}`, row);
+                const prob = parseInt(els[3].value, 10);
+                if (isNaN(prob) || prob < 0 || prob > 100) add('error', '概率需在 0-100 之间', row);
+                const area = els[4].value.trim(), action = els[6].value.trim();
+                if (area && !VALID_AREAS.includes(area)) add('error', `地点「${area}」未登记`, row);
+                if (area && !action) add('warn', '已填地点但缺少动作描述', row);
+            });
+
+            return issues;
+        }
+
+        function renderIssues(issues) {
+            const panel = document.getElementById('issue-panel');
+            const badge = document.getElementById('m6-badge');
+            document.querySelectorAll('.invalid-area').forEach(c => c.classList.remove('invalid-area'));
+
+            const errors = issues.filter(i => i.level === 'error').length;
+            if (issues.length === 0) {
+                panel.innerHTML = `<div class="text-center py-8 text-emerald-600 text-xs">✅ 校验通过，未发现问题</div>`;
+                badge.classList.add('hidden');
+                return;
+            }
+            badge.textContent = errors || issues.length;
+            badge.classList.remove('hidden');
+
+            panel.innerHTML = issues.map((it, idx) => `
+                <div class="issue-row ${it.level === 'error' ? 'issue-error' : 'issue-warn'}" onclick="locateIssue(${idx})">
+                    <span>${it.level === 'error' ? '⛔' : '⚠️'}</span>
+                    <span class="flex-1">${it.msg}</span>
+                </div>`).join("");
+            issues.forEach(it => { if (it.el && it.level === 'error') it.el.classList.add('invalid-area'); });
+            window.__issues = issues;
+        }
+
+        function locateIssue(idx) {
+            const it = window.__issues && window.__issues[idx];
+            if (!it || !it.el) return;
+            const tab = it.el.closest('.tab-content');
+            if (tab) switchTab(tab.id.replace('content-', ''));
+            it.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            it.el.classList.add('ring-2', 'ring-blue-400');
+            setTimeout(() => it.el.classList.remove('ring-2', 'ring-blue-400'), 1500);
         }
 
         function splitOvernightRange(timeRangeStr) {
@@ -721,7 +829,7 @@
                                     const parts = seg.split('-');
                                     let startIdx = TIME_SLOTS.findIndex(s => s.startsWith(parts[0].trim()));
                                     let endIdx = TIME_SLOTS.findIndex(s => s.endsWith(parts[1].trim()));
-                                    
+
                                     if (startIdx !== -1 && endIdx !== -1) {
                                         const mapKey = `${seg}`;
                                         if (!timeRangeToGroupMap[mapKey]) { timeRangeToGroupMap[mapKey] = globalGroupCounter++; }
@@ -754,7 +862,7 @@
                                                 master.querySelector('.item-group-wrapper').classList.remove('hidden');
                                                 master.querySelector('.item-group-wrapper').classList.add('flex');
                                                 master.querySelector('.cell-input-container').classList.add('hidden');
-                                                master.querySelector('.cell-group-id').value = currentGroupId; 
+                                                master.querySelector('.cell-group-id').value = currentGroupId;
                                             }
                                         });
                                     }
@@ -817,7 +925,7 @@
                 <td class="p-1 border-r"><input type="text" value="game" class="w-full border-0 p-0 text-center"></td>
                 <td class="p-1 border-r"><input type="text" value="🎮 偶然碰到熟人连麦开黑" class="w-full border-0 p-0 text-center px-1"></td>
                 <td class="p-1 border-r"><input type="text" value="否" class="w-full text-center border-0 p-0"></td>
-                <td class="p-1 border-r"><input type="text" value="开黑啦" class="w-full border-0 p-0 text-center"></td>
+                <td class="p-1 border-r"><input type="text" value="开黑啦" class="w-full text-center border-0 p-0 text-center"></td>
                 <td class="p-1 text-center"><button onclick="deleteRow(this)" class="text-slate-300 hover:text-red-500 font-bold">×</button></td>
             `;
             document.getElementById('tbody-true-random').appendChild(tr);
@@ -825,7 +933,7 @@
         }
 
         function deleteRow(btn) { btn.closest('tr').remove(); updateStructure(); }
-        
+
         function switchTab(id) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.remove('tab-btn-active'));
@@ -837,17 +945,18 @@
             saveAllCurrentBranchInputs();
             saveAllLocationTextInputs();
             generateJSON();
+            renderIssues(runValidation());
         }
 
-        // 核心修复 3：添加控制锁，阻止 DOM 级联回写污染
-        function updateStructure(skipSave = false) { 
+        function updateStructure(skipSave = false) {
             if (!skipSave) {
                 saveAllCurrentBranchInputs();
                 saveAllLocationTextInputs();
             }
-            const state = generateJSON(); 
+            const state = generateJSON();
             syncMandatoryContainersHTML(state.detectedMandatories);
             syncLocationTextsHTML(state.uniqueLocations);
+            renderIssues(runValidation());
         }
 
         function copyJSON() { navigator.clipboard.writeText(document.getElementById('json-output').textContent).then(() => alert('配置数据已一键复制到剪贴板！')); }
