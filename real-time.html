@@ -1128,5 +1128,607 @@
 
         window.onload = init;
     </script>
+
+    <!-- ===== 天气层 ===== -->
+    <script>
+/* ============================================================
+   LionFish 天气层 v1  (append-only, 不改动原有逻辑)
+   - 一天两段（12:00 切），季节按月份
+   - fixedRules 改“必到行程”，优先级：天气 > baseSchedule
+   - randomRules 改“可能发生的事”：boost / ban / cancelGroup / add
+   - 打烊判断 + 人流噪声
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const WX = {
+    cfg: null, places: null, ready: false,
+    force: null, timeShift: 0, debug: /[?&]debug=1/.test(location.search),
+    cur: null
+  };
+  window.LFWX = WX;
+
+  /* ---------------- 基础 ---------------- */
+  const pad = n => String(n).padStart(2, '0');
+  const dateKeyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const nowDate = () => new Date(Date.now() + WX.timeShift * 60000);
+  const curDateKey = () => dateKeyOf(nowDate());
+
+  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = hash(seed); return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+
+  const wxList = () => (WX.cfg ? WX.cfg.weathers : []);
+  const wxByName = n => wxList().find(w => w.name === n) || null;
+  const wxById = id => wxList().find(w => w.id === id) || null;
+
+  function seasonOf(d) {
+    const m = d.getMonth() + 1;
+    for (const k in WX.cfg.seasons) if (WX.cfg.seasons[k].months.includes(m)) return k;
+    return 'spring';
+  }
+
+  /* ---------------- 生成某天的天气 ---------------- */
+  const MEMO = {};
+  function genDay(dateStr, depth) {
+    if (MEMO[dateStr]) return MEMO[dateStr];
+    const d = new Date(dateStr + 'T12:00:00');
+    const season = seasonOf(d);
+    const r = rng('lf-wx-' + dateStr);
+    const pool = wxList().filter(w => (w.weight[season] || 0) > 0);
+    if (!pool.length) return null;
+    const pick = () => {
+      const tot = pool.reduce((a, w) => a + w.weight[season], 0);
+      let x = r() * tot;
+      for (const w of pool) { x -= w.weight[season]; if (x <= 0) return w; }
+      return pool[pool.length - 1];
+    };
+    let s0 = pick();
+    if (depth < 3) {
+      const y = new Date(d); y.setDate(y.getDate() - 1);
+      const prev = genDay(dateKeyOf(y), depth + 1);
+      if (prev && prev.s1 && prev.s1.extreme && r() < (WX.cfg.extremeCarryover || 0)) s0 = prev.s1;
+    }
+    const s1 = r() < (WX.cfg.continuity || 0.6) ? s0 : pick();
+    const out = { season, s0, s1 };
+    MEMO[dateStr] = out;
+    return out;
+  }
+
+  function dayWeather() {
+    const dk = curDateKey();
+    const cacheKey = dk + '|' + (WX.force || '');
+    if (WX.cur && WX.cur.cacheKey === cacheKey) return WX.cur;
+
+    let g = null;
+    if (!WX.force) {
+      try {
+        const raw = localStorage.getItem('lf_wx2_' + dk);
+        if (raw) {
+          const o = JSON.parse(raw);
+          const a = wxById(o.s0), b = wxById(o.s1);
+          if (a && b) g = { season: o.season, s0: a, s1: b };
+        }
+      } catch (e) { }
+    }
+    if (!g) {
+      g = genDay(dk, 0);
+      if (g && !WX.force) {
+        try { localStorage.setItem('lf_wx2_' + dk, JSON.stringify({ s0: g.s0.id, s1: g.s1.id, season: g.season })); } catch (e) { }
+      }
+    }
+    if (!g) return null;
+
+    const forced = WX.force ? (wxByName(WX.force) || wxById(WX.force)) : null;
+    const val = {
+      cacheKey, dateKey: dk, season: g.season,
+      w0: forced || g.s0, w1: forced || g.s1
+    };
+    WX.cur = val;
+    return val;
+  }
+
+  function weatherAtMinute(min) { const d = dayWeather(); return d ? (min < 720 ? d.w0 : d.w1) : null; }
+  function weatherNow() { const t = nowDate(); return weatherAtMinute(t.getHours() * 60 + t.getMinutes()); }
+
+  function weatherMatch(list, wx) {
+    if (!list || !list.length) return true;
+    if (!wx) return false;
+    if (list.includes('$extreme') && wx.extreme) return true;
+    return list.includes(wx.name);
+  }
+
+  /* ---------------- 日程格 ---------------- */
+  function flat(oc) {
+    const out = [];
+    (oc.baseSchedule || []).forEach(it => {
+      if (it.schedule && Array.isArray(it.schedule)) it.schedule.forEach(s => out.push(Object.assign({}, s, { week: it.week })));
+      else out.push(it);
+    });
+    return out;
+  }
+
+  function fillRange(arr, start, end, val) {
+    const put = (a, b) => { for (let i = Math.floor(a / 30); i < Math.ceil(b / 30); i++) if (i >= 0 && i < 48) arr[i] = val; };
+    if (end <= start) { put(start, 1440); put(0, end); } else put(start, end);
+  }
+
+  function homeArea(oc) {
+    const tally = {};
+    flat(oc).forEach(s => {
+      if (!s.area) return;
+      const [a, b] = String(s.timeRange || '00:00-00:00').split('-');
+      const dur = Math.max(30, (toMin(b) <= toMin(a) ? 1440 - toMin(a) + toMin(b) : toMin(b) - toMin(a)));
+      tally[s.area] = (tally[s.area] || 0) + dur;
+    });
+    let best = null, max = 0;
+    for (const k in tally) if (tally[k] > max) { max = tally[k]; best = k; }
+    return best || '九木酒屋';
+  }
+
+  function rollChance(oc, rule, dateKey) {
+    const c = rule.chance === undefined ? 100 : Number(rule.chance);
+    if (c >= 100) return true;
+    if (c <= 0) return false;
+    const r = rng(`${dateKey}|${oc.name}|${rule.id || rule.area || ''}|${rule.when && rule.when.timeRange || ''}`);
+    return r() * 100 < c;
+  }
+
+  // 一句话或多句话：多句时按种子稳定地挑一句（同一天同一规则不会跳来跳去）
+  function pickAction(action, seed) {
+    if (Array.isArray(action)) {
+      const list = action.filter(x => x != null && String(x).trim() !== '');
+      if (!list.length) return '';
+      if (list.length === 1) return list[0];
+      const r = rng('act|' + seed)();
+      return list[Math.floor(r * list.length)];
+    }
+    return action == null ? '' : action;
+  }
+
+  function weekOK(rule, week) {
+    const w = rule.when && rule.when.week;
+    return !w || !w.length || w.includes(week);
+  }
+
+  function buildGrid(oc, week) {
+    if (!oc.baseSchedule || !oc.baseSchedule.length) return null;
+    const arr = new Array(48).fill(null);
+    flat(oc).forEach(s => {
+      if (s.week && s.week.length && !s.week.includes(week)) return;
+      if (!s.timeRange) return;
+      const [a, b] = s.timeRange.split('-');
+      fillRange(arr, toMin(a), toMin(b), { area: s.area, type: s.type, action: s.action, src: 'base' });
+    });
+
+    const owned = new Array(48).fill(false);
+    const rules = (oc.weatherPlan && oc.weatherPlan.fixedRules) || [];
+    const dk = curDateKey();
+    rules.forEach(rule => {
+      if (!rule.when || !rule.when.timeRange) return;
+      if (!weekOK(rule, week)) return;
+      if (!rollChance(oc, rule, dk)) return;
+      const [a, b] = rule.when.timeRange.split('-');
+      const act = pickAction(rule.action, `${oc.key || oc.name}|${rule.id || ''}|${dk}|${rule.when.timeRange}`);
+      const s = toMin(a), e = toMin(b);
+      for (let i = 0; i < 48; i++) {
+        if (owned[i]) continue;
+        const sm = i * 30, em = sm + 30;
+        const inRange = e <= s ? (sm >= s || em <= e) : (sm >= s && sm < e);
+        if (!inRange) continue;
+        if (!weatherMatch(rule.when.weather, weatherAtMinute(sm))) continue;
+        if (rule.mode === 'replace') {
+          arr[i] = { area: rule.area, type: rule.type || 'rest', action: act, src: 'weather', ruleId: rule.id };
+          owned[i] = true;
+        } else if (rule.mode === 'add' && !arr[i]) {
+          arr[i] = { area: rule.area, type: rule.type || 'rest', action: act, src: 'weather', ruleId: rule.id };
+          owned[i] = true;
+        }
+      }
+    });
+
+    for (let i = 1; i < 48; i++) if (!arr[i]) arr[i] = arr[i - 1];
+    const home = homeArea(oc);
+    for (let i = 0; i < 48; i++) if (!arr[i]) arr[i] = { area: home, type: 'rest', action: '在家', src: 'fallback' };
+    return arr;
+  }
+
+  /* ---------------- 覆写：固定日程 ---------------- */
+  const _origSchedule = window.getOwnerCurrentSchedule;
+  window.getOwnerCurrentSchedule = function (oc, now) {
+    if (!WX.cfg || !WX.ready) return _origSchedule ? _origSchedule(oc, now) : null;
+    const grid = buildGrid(oc, now.week);
+    if (!grid) return _origSchedule ? _origSchedule(oc, now) : null;
+
+    const idx = Math.min(47, Math.floor((now.hour * 60 + now.minute) / 30));
+    const cell = grid[idx];
+    if (!cell) return null;
+
+    let j = idx;
+    while (j + 1 < 48 && grid[j + 1].area === cell.area && grid[j + 1].action === cell.action) j++;
+    const endMin = Math.min(1440, (j + 1) * 30);
+    const endTimeStr = endMin >= 1440 ? '24:00' : `${pad(Math.floor(endMin / 60))}:${pad(endMin % 60)}`;
+
+    return Object.assign({}, cell, {
+      endTimeStr,
+      weatherShifted: cell.src === 'weather'
+    });
+  };
+
+  /* ---------------- 覆写：随机事件 ---------------- */
+  function inRangeOf(timeRange, now) {
+    const [a, b] = String(timeRange).split('-');
+    const s = toMin(a), e = toMin(b), n = now.hour * 60 + now.minute;
+    return e < s ? (n >= s || n <= e) : (n >= s && n <= e);
+  }
+
+  function isIndoor(areaName) {
+    const a = (typeof areaData !== 'undefined' ? areaData : []).find(x => x.smallArea === areaName);
+    if (!a) return true;
+    return a.indoor !== false;
+  }
+
+  function matchArea(rule, ev) {
+    if (rule.area && rule.area !== ev.area) return false;
+    if (rule.type && rule.type !== ev.type) return false;
+    return true;
+  }
+
+  const _origRandom = window.checkRandomEvent;
+  window.checkRandomEvent = function (oc, now) {
+    if (!WX.cfg || !WX.ready) return _origRandom ? _origRandom(oc, now) : { isRandom: false, schedule: null, isMandatory: false };
+    const wx = weatherNow();
+    if (!wx) return _origRandom ? _origRandom(oc, now) : { isRandom: false, schedule: null, isMandatory: false };
+
+    let events = (oc.randomEvents || []).filter(e => e.week && e.week.includes(now.week) && inRangeOf(e.timeRange, now));
+    if (!events.length && !(oc.weatherPlan && (oc.weatherPlan.randomRules || []).length)) return { isRandom: false, schedule: null, isMandatory: false };
+
+    const plan = oc.weatherPlan || {};
+    const dk = curDateKey();
+    const rules = (plan.randomRules || []).filter(r =>
+      r.when && weatherMatch(r.when.weather, wx) && inRangeOf(r.when.timeRange, now) &&
+      (!r.when.week || !r.when.week.length || r.when.week.includes(now.week))
+    );
+
+    // 整组取消
+    const bannedGroups = rules.filter(r => r.mode === 'cancelGroup').map(r => r.when.timeRange);
+    events = events.filter(e => !bannedGroups.includes(e.timeRange));
+
+    // 新增
+    rules.filter(r => r.mode === 'add').forEach(r => {
+      if (!rollChance(oc, r, dk)) return;
+      events.push({
+        week: [now.week], timeRange: r.when.timeRange,
+        probability: r.weight === undefined ? 30 : Number(r.weight),
+        area: r.area, type: r.type || 'rest',
+        action: pickAction(r.action, `${oc.name}|${r.id || ''}|${dk}|${r.when.timeRange}`),
+        tip: r.tip || '', persist: true, weatherEvent: true
+      });
+    });
+
+    if (!events.length) return { isRandom: false, schedule: null, isMandatory: false };
+
+    // 权重调制
+    events.forEach(e => {
+      let w = Number(e.probability) || 0;
+      rules.forEach(r => {
+        if (r.mode === 'boost' && matchArea(r, e)) w *= (Number(r.multiplier) || 1.5);
+        if (r.mode === 'ban' && matchArea(r, e)) w = 0;
+      });
+      w *= isIndoor(e.area) ? (wx.indoor || 1) : (wx.outdoor || 1);
+      e._w = Math.max(0, w);
+    });
+
+    const cacheKey = `lf_rand2_${oc.name}_${dk}_${wx.id}_${now.hour < 12 ? 'am' : 'pm'}_${events[0].timeRange}`;
+    let hitEvent = null, fromCache = false;
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) { hitEvent = JSON.parse(raw); fromCache = true; }
+    } catch (e) { }
+
+    if (!fromCache) {
+      const mand = events.filter(e => e.isMandatory);
+      if (mand.length) {
+        const total = mand.reduce((a, e) => a + e._w, 0);
+        if (total > 0) {
+          let x = Math.random() * total;
+          for (const e of mand) { x -= e._w; if (x <= 0) { hitEvent = e; break; } }
+        }
+      } else {
+        const pool = events.filter(e => e._w > 0);
+        if (pool.length) {
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          if (Math.random() * 100 < Math.min(100, pick._w)) hitEvent = pick;
+        }
+      }
+      try { localStorage.setItem(cacheKey, JSON.stringify(hitEvent ? { area: hitEvent.area, type: hitEvent.type, action: hitEvent.action, tip: hitEvent.tip, isMandatory: !!hitEvent.isMandatory, timeRange: hitEvent.timeRange, weatherEvent: !!hitEvent.weatherEvent } : null)); } catch (e) { }
+    }
+
+    if (!hitEvent) return { isRandom: false, schedule: null, isMandatory: false };
+
+    const [sa, sb] = hitEvent.timeRange.split('-');
+    const result = {
+      isRandom: true,
+      isMandatory: !!hitEvent.isMandatory,
+      schedule: Object.assign({}, hitEvent, { endTimeStr: getEndTimeDisplay(sa, sb, now) })
+    };
+    if (!fromCache && hitEvent.tip) showTip(hitEvent.tip, 'random');
+    return result;
+  };
+
+  /* ---------------- 打烊 / 人流 ---------------- */
+  function inHours(hours, now) {
+    const n = now.hour * 60 + now.minute;
+    return hours.some(r => {
+      const [a, b] = r.split('-');
+      const s = toMin(a), e = toMin(b);
+      return e <= s ? (n >= s || n <= e) : (n >= s && n < e);
+    });
+  }
+
+  function bandK(now) {
+    const n = now.hour * 60 + now.minute;
+    const bands = (WX.cfg.crowdNoise && WX.cfg.crowdNoise.hourBands) || [];
+    for (const b of bands) {
+      const [a, c] = b.range.split('-');
+      if (n >= toMin(a) && n < toMin(c)) return b.k;
+    }
+    return 1;
+  }
+
+  function crowdOf(areaName, now) {
+    const a = (typeof areaData !== 'undefined' ? areaData : []).find(x => x.smallArea === areaName);
+    const base = a && typeof a.traffic === 'number' ? a.traffic : 1;
+    const wx = weatherNow();
+    const jitter = 0.8 + rng(`crowd|${curDateKey()}|${areaName}|${now.hour}`)() * 0.4;
+    const max = (WX.cfg.crowdNoise && WX.cfg.crowdNoise.max) || 8;
+    return Math.max(0, Math.min(max, Math.round(base * bandK(now) * (wx ? wx.crowd : 1) * jitter)));
+  }
+
+  function placeStatus(areaName, now) {
+    const p = WX.places && WX.places[areaName];
+    const wx = weatherNow();
+    const out = { open: true, label: '', reason: '', crowd: crowdOf(areaName, now) };
+    if (!p) return out;
+
+    if (p.type === '私宅') { out.label = '私宅 · 门不一定锁'; return out; }
+
+    if (wx && (p.closedWeather || []).includes(wx.name)) { out.open = false; out.reason = wx.name + '，今日不开'; }
+    else if ((p.closedDays || []).includes(now.week)) { out.open = false; out.reason = '今天是固定休息日'; }
+    else if ((p.hours || []).length && !inHours(p.hours, now)) { out.open = false; out.reason = '过了营业时间'; }
+
+    if (out.open && p.ownerLocked) {
+      const area = (typeof areaData !== 'undefined' ? areaData : []).find(x => x.smallArea === areaName);
+      const owners = (area && area.owner) || [];
+      if (owners.length) {
+        const here = owners.some(name => {
+          const oc = (typeof ocData !== 'undefined' ? ocData : []).find(o => o.name === name);
+          if (!oc) return false;
+          const r = window.checkRandomEvent(oc, now);
+          const s = r.isRandom && r.schedule ? r.schedule : window.getOwnerCurrentSchedule(oc, now);
+          return s && s.area === areaName;
+        });
+        if (!here) { out.open = false; out.reason = '主人不在，门是锁着的'; }
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- UI ---------------- */
+  const CSS = `
+  .wx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:12px}
+  .wx-seasons{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--border);background:var(--card-light);color:var(--text2)}
+  .wx-seasons b{color:var(--text);font-weight:600}
+  .wx-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--border);background:var(--card-light);color:var(--text)}
+  .wx-chip span.t{color:var(--text3);font-size:11px}
+  .wx-chip.ext{border-color:#e2703a;color:#ffb08a;background:rgba(226,112,58,.12)}
+  .wx-mood{color:var(--text3);font-size:11px}
+  .wx-banner{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:12px;line-height:1.6;
+    border:1px solid rgba(226,112,58,.35);background:rgba(226,112,58,.10);color:var(--text)}
+  .wx-banner b{color:#e2703a}
+  .wx-area-box{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--border);background:var(--card-light)}
+  .wx-area-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.9}
+  .wx-area-row span{color:var(--text3)}
+  .wx-area-row b{font-weight:500;color:var(--text)}
+  .wx-area-row b.shut{color:#e2703a}
+  .wx-debug{position:fixed;right:14px;bottom:14px;z-index:9999;width:250px;padding:12px;border-radius:12px;
+    background:#111;color:#ddd;font-size:11px;line-height:1.7;border:1px solid #333;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .wx-debug h4{font-size:11px;margin-bottom:8px;color:#f5a623;letter-spacing:.05em}
+  .wx-debug select,.wx-debug button{width:100%;margin:2px 0;padding:4px 6px;border-radius:6px;border:1px solid #333;
+    background:#1c1c1e;color:#ddd;font-size:11px}
+  .wx-debug .row{display:flex;gap:4px}
+  .wx-debug .row button{flex:1}
+  `;
+
+  function injectCSS() {
+    const s = document.createElement('style');
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function renderWeatherBar() {
+    const d = dayWeather();
+    if (!d) return;
+    const head = document.querySelector('.header');
+    if (!head) return;
+    let bar = document.getElementById('wxBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'wxBar';
+      bar.className = 'wx-bar';
+      head.appendChild(bar);
+    }
+    const season = WX.cfg.seasons[d.season];
+    const now = weatherNow();
+    bar.innerHTML = `
+      <div class="wx-seasons" style="border-color:${season.color}66">
+        <b style="color:${season.color}">${season.name}</b>
+        <span>${season.mood || ''}</span>
+      </div>
+      <div class="wx-chip ${d.w0.extreme ? 'ext' : ''}">${d.w0.icon} ${d.w0.name}<span class="t">上午</span></div>
+      <div class="wx-chip ${d.w1.extreme ? 'ext' : ''}">${d.w1.icon} ${d.w1.name}<span class="t">下午</span></div>
+      ${now && now.extreme ? `<div class="wx-chip ext">⚠️ 极端天气生效中</div>` : ''}
+    `;
+  }
+
+  function renderAreaBox() {
+    const side = document.getElementById('areaInfoSidebar');
+    if (!side || !WX.cfg) return;
+    const name = currentSmallArea;
+    if (!name) return;
+    const now = getRealTime();
+    const st = placeStatus(name, now);
+    const wx = weatherNow();
+    let box = document.getElementById('wxAreaBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'wxAreaBox';
+      box.className = 'wx-area-box';
+      side.appendChild(box);
+    }
+    box.innerHTML = `
+      <div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊 · ' + st.reason}</b></div>
+      <div class="wx-area-row"><span>街上人流</span><b>${st.crowd === 0 ? '空无一人' : '另有 ' + st.crowd + ' 个陌生人'}</b></div>
+      <div class="wx-area-row"><span>天气</span><b>${wx ? wx.icon + ' ' + wx.name : '—'}</b></div>
+    `;
+  }
+
+  /* 包一层不破坏原有渲染 */
+  const _renderAreaInfo = window.renderAreaInfoSidebar;
+  window.renderAreaInfoSidebar = function () {
+    if (_renderAreaInfo) _renderAreaInfo.apply(this, arguments);
+    try { renderAreaBox(); } catch (e) { console.warn(e); }
+  };
+
+  const _renderOC = window.renderOC;
+  window.renderOC = function () {
+    if (_renderOC) _renderOC.apply(this, arguments);
+    try { decorateCards(); } catch (e) { console.warn(e); }
+  };
+
+  function decorateCards() {
+    const wx = weatherNow();
+    if (!wx) return;
+    document.querySelectorAll('.oc-card').forEach(card => {
+      const popup = card.querySelector('.oc-popup');
+      if (!popup || popup.querySelector('.wx-line')) return;
+      const p = document.createElement('p');
+      p.className = 'wx-line';
+      p.innerHTML = `<span class="popup-time">今日天气：</span>${wx.icon} ${wx.name}`;
+      popup.appendChild(p);
+    });
+  }
+
+  /* ---------------- 调试面板 ---------------- */
+  function buildDebug() {
+    if (!WX.debug || !WX.cfg) return;
+    let el = document.getElementById('wxDebug');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'wxDebug';
+      el.className = 'wx-debug';
+      document.body.appendChild(el);
+    }
+    const d = dayWeather();
+    const opts = wxList().map(w => `<option value="${w.name}" ${WX.force === w.name ? 'selected' : ''}>${w.name}</option>`).join('');
+    el.innerHTML = `
+      <h4>WEATHER DEBUG</h4>
+      <div>${d.dateKey} · ${WX.cfg.seasons[d.season].name} · ${d.w0.name} / ${d.w1.name}</div>
+      <div>时间偏移 ${WX.timeShift} 分钟</div>
+      <select id="wxForce"><option value="">（自动）</option>${opts}</select>
+      <div class="row"><button onclick="LFWX.shift(-60)">-1h</button><button onclick="LFWX.shift(60)">+1h</button></div>
+      <div class="row"><button onclick="LFWX.reroll()">重掷今日</button><button onclick="LFWX.reset()">复位</button></div>
+    `;
+    document.getElementById('wxForce').onchange = e => { WX.force = e.target.value || null; WX.cur = null; refresh(); buildDebug(); };
+  }
+
+  /* 调试用出口 */
+  WX.placeStatus = placeStatus;
+  WX.crowdOf = crowdOf;
+  WX.grid = (oc, week) => buildGrid(oc, week);
+  WX.day = dayWeather;
+
+  WX.shift = function (min) { WX.timeShift += min; refresh(); buildDebug(); };
+  WX.reroll = function () {
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('lf_wx2_' + curDateKey()) || k.startsWith('lf_rand2_')) localStorage.removeItem(k);
+      });
+    } catch (e) { }
+    Object.keys(MEMO).forEach(k => delete MEMO[k]);
+    WX.cur = null;
+    refresh(); buildDebug();
+  };
+  WX.reset = function () { WX.timeShift = 0; WX.force = null; WX.cur = null; refresh(); buildDebug(); };
+
+  /* ---------------- 刷新 ---------------- */
+  function refresh() {
+    try { renderWeatherBar(); } catch (e) { }
+    try { if (window.renderOC) window.renderOC(); } catch (e) { }
+    try { if (window.renderOwnerSidebar) window.renderOwnerSidebar(); } catch (e) { }
+    try { renderAreaBox(); } catch (e) { }
+    try { if (window.updateRealTime) window.updateRealTime(); } catch (e) { }
+  }
+
+  /* ---------------- 时间覆写（支持调试快进） ---------------- */
+  const _realTime = window.getRealTime;
+  window.getRealTime = function () {
+    const d = nowDate();
+    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+    return { week: d.getDay(), hour: d.getHours(), minute: d.getMinutes(), str: `${wd} ${pad(d.getHours())}:${pad(d.getMinutes())}` };
+  };
+
+  /* ---------------- 启动 ---------------- */
+  /* file:// 直接双击打开时的提示（浏览器不允许读本地 json） */
+  function hintFileMode() {
+    if (location.protocol !== 'file:') return;
+    const box = document.getElementById('ocContainer');
+    if (!box) return;
+    if (box.querySelector('.wx-filehint')) return;
+    box.innerHTML = `<div class="empty wx-filehint" style="line-height:1.9;max-width:560px;margin:0 auto">
+      <div style="font-size:15px;color:var(--text);font-weight:600;margin-bottom:10px">这个页面不能直接双击打开</div>
+      <div style="font-size:12px">浏览器不允许 file:// 读取同目录的 json（areaData / ocData / weather），所以会显示“加载失败”，这是正常的。</div>
+      <div style="font-size:12px;margin-top:10px">用同目录的「预览.command」，或在终端执行 <code style="color:var(--primary)">python3 -m http.server 8788</code> 后访问 <code style="color:var(--primary)">localhost:8788/real-time.html?debug=1</code>。</div>
+    </div>`;
+  }
+
+  function boot() {
+    const qp = new URLSearchParams(location.search);
+    if (qp.get('wx')) WX.force = qp.get('wx');
+    injectCSS();
+    Promise.all([
+      fetch('./weather.json').then(r => r.json()),
+      fetch('./placeData.json').then(r => r.json())
+    ]).then(([cfg, places]) => {
+      WX.cfg = cfg;
+      WX.places = places || {};
+      WX.ready = true;
+      const d = dayWeather();
+      refresh();
+      buildDebug();
+      if (d) {
+        const txt = `🌦️ 今日 ${d.w0.icon}${d.w0.name} / ${d.w1.icon}${d.w1.name}`;
+        if (window.showTip) showTip(txt, 'normal');
+      }
+    }).catch(e => {
+      console.warn('[weather] 未启用：weather.json / placeData.json 没读到', e);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  // file:// 提示要盖在 init 的“加载失败”之上
+  setTimeout(hintFileMode, 600);
+  setTimeout(hintFileMode, 2000);
+  setTimeout(hintFileMode, 4000);
+
+  // 数据加载完（init 里 fetch）可能晚于天气，再补一次
+  setTimeout(() => { if (WX.ready) refresh(); }, 1200);
+  setTimeout(() => { if (WX.ready) refresh(); }, 3000);
+})();
+    </script>
 </body>
 </html>
