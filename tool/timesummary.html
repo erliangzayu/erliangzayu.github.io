@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦁 LionFish城 · 相遇冲突可视化</title>
+<style>
+:root{
+  --bg:#121212; --card:#1c1c1e; --card-light:#2c2c2e; --border:#3a3a3c;
+  --text:#f5f5f7; --text2:#8e8e93; --text3:#636366;
+  --primary:#f5a623; --accent:#ff9f0a;
+  --def:#ff453a; --high:#ffb340; --low:#7f9cb5;
+  --fixed-bg:rgba(245,166,35,.20);
+  --mand-bg:rgba(245,166,35,.10);
+  --rand-bd:rgba(245,166,35,.42);
+  --shadow:0 8px 30px rgba(0,0,0,.45);
+  --radius:14px;
+}
+body.light-mode{
+  --bg:#fdfdfb; --card:#ffffff; --card-light:#f7f3ee; --border:#e8e2d9;
+  --text:#2d2a26; --text2:#7d7871; --text3:#b0aaa0;
+  --primary:#f78c40; --accent:#ff9f0a;
+  --def:#d93b32; --high:#c98110; --low:#5f7d95;
+  --fixed-bg:rgba(247,140,64,.18);
+  --mand-bg:rgba(247,140,64,.09);
+  --rand-bd:rgba(247,140,64,.45);
+  --shadow:0 8px 30px rgba(0,0,0,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;transition:background .25s,color .25s;padding-bottom:40px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+
+/* 顶栏 */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 22px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{font-size:26px;line-height:1}
+.brand h1{font-size:18px;font-weight:650;letter-spacing:.3px}
+.brand p{font-size:12px;color:var(--text2);margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chip-stat{font-size:12px;color:var(--text2);background:var(--card-light);border:1px solid var(--border);
+  padding:6px 11px;border-radius:20px;white-space:nowrap}
+.chip-stat b{color:var(--primary);font-weight:600}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:15px;transition:.2s}
+.icon-btn:hover{transform:scale(1.06);border-color:var(--primary)}
+
+/* 筛选区 */
+.filters{padding:14px 22px 4px;display:flex;flex-direction:column;gap:12px}
+.frow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.flabel{font-size:12px;color:var(--text3);letter-spacing:.4px;min-width:52px;flex-shrink:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12.5px;padding:5px 11px;border-radius:20px;border:1px solid var(--border);background:var(--card);
+  color:var(--text2);transition:.16s;white-space:nowrap}
+.chip:hover{border-color:var(--primary);color:var(--text)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#1a1200;font-weight:600}
+body.light-mode .chip.on{color:#fff}
+.chip.mini{padding:4px 9px;font-size:11.5px}
+
+select,input[type=text]{font:inherit;font-size:13px;color:var(--text);background:var(--card);
+  border:1px solid var(--border);border-radius:10px;padding:7px 10px;outline:none;transition:.16s}
+select:focus,input[type=text]:focus{border-color:var(--primary)}
+input[type=text]{width:170px}
+input[type=text]::placeholder{color:var(--text3)}
+select.sel-area{min-width:200px}
+select.sel-time{min-width:96px}
+
+.toggles{display:flex;gap:6px}
+.tg{font-size:12px;padding:5px 11px;border-radius:9px;border:1px solid var(--border);background:var(--card);
+  color:var(--text3);display:flex;align-items:center;gap:6px;transition:.16s}
+.tg .dot{width:8px;height:8px;border-radius:2px;background:currentColor;opacity:.5}
+.tg.on{color:var(--text);border-color:var(--primary)}
+.tg.on .dot{opacity:1;background:var(--primary)}
+.tg.fixed.on .dot{border-radius:2px}
+.tg.mand.on .dot{background:repeating-linear-gradient(45deg,var(--primary) 0 2px,transparent 2px 4px)}
+.tg.rand.on .dot{background:transparent;border:1.5px dashed var(--primary)}
+
+.slider-wrap{display:flex;align-items:center;gap:9px}
+input[type=range]{-webkit-appearance:none;width:120px;height:4px;border-radius:3px;background:var(--border);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--primary);cursor:pointer;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.slider-val{font-size:12px;color:var(--text2);min-width:34px}
+
+/* 视图切换 */
+.viewtabs{display:flex;gap:6px;padding:14px 22px 0}
+.vtab{font-size:13.5px;padding:8px 16px;border-radius:11px 11px 0 0;color:var(--text3);border-bottom:2px solid transparent}
+.vtab.on{color:var(--text);border-bottom-color:var(--primary);background:var(--card)}
+.vtab .cnt{font-size:11px;opacity:.7;margin-left:5px}
+
+main{padding:14px 22px}
+.view{display:block}
+.hidden{display:none!important}
+
+/* 图例 */
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--text2);margin-bottom:11px}
+.legend .item{display:flex;align-items:center;gap:6px}
+.sw{width:16px;height:11px;border-radius:3px;border:1px solid var(--border)}
+.sw.fixed{background:var(--fixed-bg);border-color:var(--primary)}
+.sw.mand{background:repeating-linear-gradient(45deg,var(--primary) 0 1.5px,transparent 1.5px 4px),var(--mand-bg);border-color:rgba(245,166,35,.4)}
+.sw.rand{background:transparent;border:1.5px dashed var(--rand-bd)}
+.sw.enc-def{background:transparent;border:1.5px solid var(--def)}
+.sw.enc-high{background:transparent;border:1.5px solid var(--high)}
+.sw.enc-low{background:transparent;border:1.5px solid var(--low)}
+
+/* 矩阵 */
+.matrix-wrap{position:relative;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);
+  overflow:auto;max-height:calc(100vh - 300px);min-height:420px}
+.matrix{display:grid;min-width:590px}
+.corner{position:sticky;left:0;top:0;z-index:6;background:var(--card-light);border-bottom:1px solid var(--border);
+  border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:var(--text3);height:34px}
+.hdr{position:sticky;top:0;z-index:5;background:var(--card-light);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;height:34px;font-size:12.5px;font-weight:600;
+  color:var(--text2);border-right:1px solid rgba(128,128,128,.10)}
+.hdr.today{color:var(--primary)}
+.timecell{position:sticky;left:0;z-index:4;background:var(--card);border-right:1px solid var(--border);
+  border-bottom:1px solid rgba(128,128,128,.10);display:flex;align-items:center;justify-content:flex-end;
+  padding-right:8px;font-size:10.5px;color:var(--text3);height:30px;font-variant-numeric:tabular-nums}
+.timecell.hour{color:var(--text2);font-size:11px;border-bottom-color:rgba(128,128,128,.22)}
+.cell{height:30px;border-right:1px solid rgba(128,128,128,.10);border-bottom:1px solid rgba(128,128,128,.10);
+  position:relative;display:flex;align-items:center;gap:2px;padding:0 4px;overflow:hidden;cursor:pointer;
+  transition:filter .12s,opacity .2s}
+.cell.hour{border-bottom-color:rgba(128,128,128,.22)}
+.cell.st-fixed{background:var(--fixed-bg);box-shadow:inset 2px 0 0 var(--primary)}
+.cell.st-mandatory{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--primary) 16%,transparent) 0 3px,transparent 3px 7px),var(--mand-bg)}
+.cell.st-random{background:transparent;box-shadow:inset 0 0 0 1px var(--rand-bd);border-radius:4px}
+.cell.lv-def{box-shadow:inset 0 0 0 1.5px var(--def)}
+.cell.lv-high{box-shadow:inset 0 0 0 1.5px var(--high)}
+.cell.lv-low{box-shadow:inset 0 0 0 1.5px var(--low)}
+.cell.hl{filter:brightness(1.22)}
+.cell.dim{opacity:.22}
+.cell .badge{width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#fff;flex-shrink:0;border:1px solid rgba(255,255,255,.30);
+  text-shadow:0 1px 2px rgba(0,0,0,.35);letter-spacing:0;line-height:1}
+.cell .more{font-size:9.5px;color:var(--text2);margin-left:1px;flex-shrink:0}
+.enc-badge{position:absolute;top:1px;right:2px;font-size:9px;font-weight:700;line-height:1;
+  min-width:13px;height:13px;padding:0 3px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff}
+.enc-badge.lv-def{background:var(--def)}
+.enc-badge.lv-high{background:var(--high);color:#2a1c00}
+.enc-badge.lv-low{background:var(--low)}
+
+/* 空状态 */
+.empty{position:absolute;inset:34px 0 0 0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:8px;color:var(--text3);font-size:13px;text-align:center;padding:20px;pointer-events:none}
+.empty .big{font-size:26px;opacity:.5}
+
+/* 说明 */
+.footnote{margin-top:11px;font-size:11.5px;color:var(--text3);line-height:1.8}
+.footnote code{background:var(--card-light);padding:1px 5px;border-radius:4px;font-size:11px}
+.warn{color:var(--high)}
+
+/* tooltip */
+#tooltip{position:fixed;z-index:80;max-width:320px;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;box-shadow:var(--shadow);padding:11px 13px;font-size:12px;line-height:1.65;
+  pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+#tooltip.show{opacity:1;transform:translateY(0)}
+.tt-head{font-size:12.5px;font-weight:650;margin-bottom:7px;display:flex;justify-content:space-between;gap:10px}
+.tt-area{color:var(--primary)}
+.tt-row{display:flex;gap:7px;align-items:baseline;margin:3px 0}
+.tt-name{font-weight:600;white-space:nowrap}
+.tt-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;align-self:center}
+.tt-tag{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--card-light);color:var(--text2);white-space:nowrap}
+.tt-tag.fixed{color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 45%,transparent)}
+.tt-tag.mand{color:var(--primary);background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--primary) 22%,transparent) 0 2px,transparent 2px 5px)}
+.tt-tag.rand{color:var(--text2);border:1px dashed var(--text3)}
+.tt-act{color:var(--text2);font-size:11.5px}
+.tt-enc{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border);font-size:11.5px}
+.tt-enc .def{color:var(--def);font-weight:600}
+.tt-enc .high{color:var(--high)}
+.tt-enc .low{color:var(--low)}
+
+/* 明细抽屉 */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;opacity:0;pointer-events:none;transition:.2s}
+.backdrop.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);background:var(--card);border-left:1px solid var(--border);
+  z-index:70;transform:translateX(102%);transition:transform .24s cubic-bezier(.22,.8,.3,1);
+  display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.drawer.show{transform:translateX(0)}
+.dr-head{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dr-title{font-size:15px;font-weight:650}
+.dr-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.dr-body{overflow:auto;padding:14px 18px 30px;display:flex;flex-direction:column;gap:12px}
+.pcard{border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:var(--card-light)}
+.pcard .phead{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.pcard .pav{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid;background:#fff}
+.pcard .pavt{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--card);border:1px solid var(--border);font-size:12px;font-weight:700}
+.pcard .pname{font-weight:650;font-size:13.5px}
+.pcard .pprob{margin-left:auto;font-size:12px;color:var(--primary);font-weight:600}
+.rec{border-top:1px dashed var(--border);padding-top:7px;margin-top:7px;font-size:12px;color:var(--text2);line-height:1.7}
+.rec:first-of-type{border-top:none;margin-top:0;padding-top:0}
+.rec b{color:var(--text);font-weight:600}
+.enc-box{border-radius:12px;padding:11px 12px;font-size:12.5px;line-height:1.7}
+.enc-box.def{background:color-mix(in srgb,var(--def) 12%,transparent);border:1px solid color-mix(in srgb,var(--def) 45%,transparent)}
+.enc-box.high{background:color-mix(in srgb,var(--high) 12%,transparent);border:1px solid color-mix(in srgb,var(--high) 45%,transparent)}
+.enc-box.low{background:color-mix(in srgb,var(--low) 12%,transparent);border:1px solid color-mix(in srgb,var(--low) 45%,transparent)}
+.enc-box .eh{font-weight:700;margin-bottom:5px}
+.tag-inline{font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--card);border:1px solid var(--border);color:var(--text2)}
+
+/* 冲突一览 */
+.cf-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:12.5px;color:var(--text2)}
+.cf-list{display:flex;flex-direction:column;gap:9px}
+.cf-card{border:1px solid var(--border);border-left:3px solid var(--low);border-radius:11px;background:var(--card);
+  padding:11px 14px;display:flex;flex-direction:column;gap:6px;transition:.15s;cursor:pointer}
+.cf-card:hover{border-color:var(--primary);transform:translateX(2px)}
+.cf-card.def{border-left-color:var(--def)}
+.cf-card.high{border-left-color:var(--high)}
+.cf-card.low{border-left-color:var(--low)}
+.cf-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cf-area{font-size:14px;font-weight:650}
+.cf-big{font-size:11px;color:var(--text3)}
+.cf-time{margin-left:auto;font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.cf-lvl{font-size:10.5px;padding:2px 7px;border-radius:6px;font-weight:600}
+.cf-lvl.def{background:color-mix(in srgb,var(--def) 20%,transparent);color:var(--def)}
+.cf-lvl.high{background:color-mix(in srgb,var(--high) 20%,transparent);color:var(--high)}
+.cf-lvl.low{background:color-mix(in srgb,var(--low) 20%,transparent);color:var(--low)}
+.cf-pairs{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.cf-pair .who{font-weight:600}
+.cf-pair .p{color:var(--text2)}
+.cf-meta{font-size:11.5px;color:var(--text3);line-height:1.6}
+
+@media (max-width:720px){
+  .topbar{padding:12px 14px}
+  .brand h1{font-size:15px}
+  .chip-stat{display:none}
+  .filters{padding:12px 14px 4px}
+  main{padding:12px 14px}
+  .viewtabs{padding:12px 14px 0}
+  .matrix-wrap{max-height:calc(100vh - 340px)}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🦁</span>
+    <div>
+      <h1>相遇冲突可视化</h1>
+      <p>LionFish城 · 整周 × 全天在场矩阵</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="chip-stat" id="statChip">—</span>
+    <button class="icon-btn" id="themeBtn" title="切换昼夜">🌙</button>
+  </div>
+</header>
+
+<section class="filters">
+  <div class="frow">
+    <span class="flabel">大区</span>
+    <div class="chips" id="bigChips"></div>
+  </div>
+  <div class="frow">
+    <span class="flabel">地点</span>
+    <input type="text" id="areaSearch" placeholder="搜索地点…">
+    <select class="sel-area" id="areaSelect"></select>
+  </div>
+  <div class="frow">
+    <span class="flabel">人物</span>
+    <div class="chips" id="personChips"></div>
+    <button class="chip mini" id="personAll">全选</button>
+  </div>
+  <div class="frow">
+    <span class="flabel">状态层</span>
+    <div class="toggles" id="layerToggles">
+      <button class="tg fixed on" data-layer="fixed"><span class="dot"></span>固定</button>
+      <button class="tg mand on" data-layer="mandatory"><span class="dot"></span>必然随机</button>
+      <button class="tg rand on" data-layer="random"><span class="dot"></span>真随机</button>
+    </div>
+    <span class="flabel" style="margin-left:6px">概率阈值</span>
+    <div class="slider-wrap">
+      <input type="range" id="threshold" min="0" max="100" step="5" value="0">
+      <span class="slider-val" id="thresholdVal">0%</span>
+    </div>
+    <button class="tg" id="onlyConflict"><span class="dot"></span>只看相遇</button>
+  </div>
+  <div class="frow">
+    <span class="flabel">星期</span>
+    <div class="chips" id="weekChips"></div>
+    <span class="flabel" style="margin-left:6px">时段</span>
+    <select class="sel-time" id="slotStart"></select>
+    <span style="color:var(--text3);font-size:12px">—</span>
+    <select class="sel-time" id="slotEnd"></select>
+  </div>
+</section>
+
+<nav class="viewtabs">
+  <button class="vtab on" data-view="matrix">主视图 · 周历矩阵</button>
+  <button class="vtab" data-view="conflict">冲突一览<span class="cnt" id="cfCount"></span></button>
+</nav>
+
+<main>
+  <!-- ===== 视图：周历矩阵 ===== -->
+  <div id="viewMatrix" class="view">
+    <div class="legend">
+      <span class="item"><i class="sw fixed"></i>一定在（固定日程）</span>
+      <span class="item"><i class="sw mand"></i>可能在（必然随机分支）</span>
+      <span class="item"><i class="sw rand"></i>可能在（真随机）</span>
+      <span class="item"><i class="sw enc-def"></i>一定相遇</span>
+      <span class="item"><i class="sw enc-high"></i>概率相遇 ≥50%</span>
+      <span class="item"><i class="sw enc-low"></i>概率相遇 &lt;50%</span>
+    </div>
+    <div class="matrix-wrap" id="matrixWrap">
+      <div class="matrix" id="matrix"></div>
+      <div class="empty hidden" id="emptyHint"></div>
+    </div>
+    <p class="footnote">
+      30 分钟一格 · 全天 48 格。格子底色取该格最强状态；右上角数字为同时在场人数。悬停查看明细，点击展开完整记录。<br>
+      相遇概率按事件独立估算（固定 × 随机 = 随机方概率；随机 × 随机 = 两者相乘）；同一 OC 的互斥分支只计一次，不会算成两个人。<br>
+      <span id="missingNote"></span>
+    </p>
+  </div>
+
+  <!-- ===== 视图：冲突一览 ===== -->
+  <div id="viewConflict" class="view hidden">
+    <div class="cf-bar">
+      <div class="chips" id="levelChips">
+        <button class="chip on" data-level="all">全部</button>
+        <button class="chip" data-level="def">一定相遇</button>
+        <button class="chip" data-level="high">概率 ≥50%</button>
+        <button class="chip" data-level="low">概率 &lt;50%</button>
+      </div>
+      <span id="cfSummary"></span>
+    </div>
+    <div class="cf-list" id="cfList"></div>
+    <p class="footnote">按 大区 → 地点 → 星期 → 时间 排序；同一组人在连续时段内的重复冲突已合并。点击任意条目跳回矩阵定位。</p>
+  </div>
+</main>
+
+<div id="tooltip"></div>
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="dr-head">
+    <div>
+      <div class="dr-title" id="drTitle">—</div>
+      <div class="dr-sub" id="drSub"></div>
+    </div>
+    <button class="icon-btn" id="drClose">✕</button>
+  </div>
+  <div class="dr-body" id="drBody"></div>
+</aside>
+
+<script>
+/* ================= 数据 ================= */
+const AREA_DATA = [{"bigArea": "1区·老城区", "smallArea": "福源堂", "owner": ["Marcel"], "isImportant": true, "isPermanent": true, "areaIntro": "白墙绿漆，挂号窗口贴着医保定点机构的标识。推门进去能闻到消毒水味，诊室的水草缸里养着金鱼。中西医结合是招牌，“结合”的是人类医学和某种更古老的生存智慧。——诊所的后门开在巷子深处，夜里常有黑影闪入，带着说不清来源的伤。", "areaCode": "1_01"}, {"bigArea": "1区·老城区", "smallArea": "九木酒屋", "owner": ["杂鱼"], "isImportant": true, "isPermanent": true, "areaIntro": "九木酒屋没有菜单，进门先看黑板——尽力写好的粉笔字每天更新，内容是杂鱼凌晨去市场抢到的尖货。后厨备菜区摆满塑料筐，食客想吃什么可以自己点。酒柜靠墙，摆着本地产的烧酒、扶桑清酒、几瓶落灰的洋酒。大部分人来拧开瓶盖直接倒，调酒偶尔有人点——兑得潦草但不难喝。", "areaCode": "1_02"}, {"bigArea": "1区·老城区", "smallArea": "摸鱼网咖", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "网咖一楼是喧闹的竞技区，最响的青轴键盘伴着屏幕闪光永不入眠；二楼则更昏暗，隔间里有人躺着看动画，有人对着代码发呆到天亮。", "areaCode": "1_03"}, {"bigArea": "1区·老城区", "smallArea": "LF一中", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "灰砖砌成的老牌名校，校门上的铜字已经有些斑驳。走廊里贴着历年升学榜，玻璃柜里陈列着奥赛奖杯。", "areaCode": "1_04"}, {"bigArea": "1区·老城区", "smallArea": "肆的家", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "筒子楼三层的老房子，楼廊里充斥着腌菜缸的气味。十字锁芯门内是老旧到凹陷的木地板。扇形的黄色木柜是这栋楼的标配，肆的姥姥在沙发旁搓花生，姥爷守着大头电视机泡着脚看新闻。", "areaCode": "1_05"}, {"bigArea": "2区·城市CBD", "smallArea": "艺术街区", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "玻璃幕墙和红砖老厂房混搭的区域，墙上画着巨幅涂鸦。画廊、设计工作室、独立书店挤在一起，周末有露天市集，卖手作皮具和黑胶唱片。", "areaCode": "2_06"}, {"bigArea": "2区·城市CBD", "smallArea": "Valmont Plaza 购物中心", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "LF最大的综合型商超，裸眼3D的外屏日夜不熄。从奢侈品到平价品牌一应俱全。中庭常年办展览，顶层有电影院和游戏厅。周末人潮涌动，手扶电梯上站满了拎着购物袋的游客。", "areaCode": "2_07"}, {"bigArea": "2区·城市CBD", "smallArea": "白日 Livehouse", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "藏在购物中心背面，入口只有一盏霓虹灯管写着“白日”。酒吧吧台占了半面墙，酒单是手写的，老板兼调酒师是个扶桑中年男人。场地不大，舞台离第一排观众只有两米。没演出的时候，灯光只开几盏，有人在角落写谱，有人窝在沙发里发呆到深夜。", "areaCode": "2_08"}, {"bigArea": "3区·旧港区", "smallArea": "警署", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "三层灰楼，大厅的警铃没有休息的时候。一楼接待大厅永远排着队——办身份证的、报失的、调解邻里纠纷的。二楼有着满墙的监控大屏，摄像头的设立还在紧锣密鼓地进行着。审讯室的隔音不好，隔壁的谈话声偶尔飘过来，却也听不真切。", "areaCode": "3_09"}, {"bigArea": "3区·旧港区", "smallArea": "旧港码头", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "渔船和货轮并泊的地方，空气中是海水和柴油混合的气味。防波堤上的灯柱锈成褐色，夜里亮起昏黄的光。", "areaCode": "3_10"}, {"bigArea": "3区·旧港区", "smallArea": "旧港集市", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "沿着码头展开的集市，天还没亮透就已经热闹起来。带着碎冰的摊位上摆着刚靠岸的鱼获，旁边的蔬菜摊码着剥开一半的玉米和成捆的小葱。", "areaCode": "3_11"}, {"bigArea": "3区·旧港区", "smallArea": "小林的算命摊", "owner": ["小林哲也"], "isImportant": false, "isPermanent": true, "areaIntro": "支在巷口消防栓旁边，一面褪色的幡旗，一张折叠桌铺着粗布，签筒压着卦钱。小林就坐在那里，见人路过便笑着点点头，像等一位早该碰面的老友，若有所思的神情，总让路过的人忍不住停下脚步。", "areaCode": "3_12"}, {"bigArea": "3区·旧港区", "smallArea": "八爪胡同", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "旧港区最深的巷子，电线将两侧的唐楼紧紧绑在一起。霓虹招牌晃得人头晕，杂货、牙医、二手电器、法律咨询，招牌上的字混着华文和扶桑语，有的已经亮了十几年没灭过。巷子深处被夜宵摊和闲散人士占据，小心胃肠的同时手机钱包也要揣紧。", "areaCode": "3_13"}, {"bigArea": "3区·旧港区", "smallArea": "真辉的公寓", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "政府的公租房，位于六层老楼的顶层。面积大，两室一厅，但没电梯。卧室窗户对着隔壁楼的墙，白天也要开灯。书架上层是刑侦手册，下层是漫画，中间塞着没拆封的戒烟贴。冰箱里常空，只有啤酒和过期的速食味噌汤。唯一像样的东西是上任租客留下的绿萝，垂到楼下邻居的晾衣架上了。", "areaCode": "3_14"}, {"bigArea": "3区·旧港区", "smallArea": "小林的阁楼", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "算命摊上方的老阁楼，顺着菜市场后门铁楼梯往上爬四层。斜顶，天窗正对床铺。一张床、一张桌、一把椅子，几乎没什么生活痕迹。", "areaCode": "3_15"}, {"bigArea": "4区·新建居民区", "smallArea": "融大附中", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "校门是新的，石狮子旁挂着“融合教育实验校”的铜牌。教学楼窗户装着遮光帘，体育课的吼声从体育馆传出来，偶尔墙会震一下——但没人提这事。下课铃响，穿校服的学生涌向小卖部，和普通高中生没什么两样。只是其中某个低着头快步走的，可能正在用能力把可乐瓶里的汽水冰成沙冰。", "areaCode": "4_16"}, {"bigArea": "4区·新建居民区", "smallArea": "市民公园", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "新建居民区的中心公园，有慢跑道、儿童游乐区、一小片人工湖。傍晚常有老人在湖边打太极，年轻人戴着耳机慢跑。", "areaCode": "4_17"}, {"bigArea": "4区·新建居民区", "smallArea": "晴南的家", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "老居民楼里的长租房，厨房窗口正对着楼下的公园。晴南和父亲住在这里，堆放着各种鱼竿，知名乐队周边和其他小玩意儿。墙上贴着她小时候画的画，已经泛黄了。", "areaCode": "4_18"}, {"bigArea": "5区·高密度居民区", "smallArea": "6-11便利店", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "24小时营业的连锁便利店，门前的灯箱永远亮着，播音乐的门铃灵敏得恼人。货架间的过道很窄，摆满了便当、饭团、关东煮，鸡肉丸。", "areaCode": "5_19"}, {"bigArea": "5区·高密度居民区", "smallArea": "幻日乐队排练室", "owner": ["Sophia"], "isImportant": true, "isPermanent": true, "areaIntro": "一栋有些老旧的自建房，隔街有着方便买酒的杂货铺。入门挂着个无人问津的打卡器，客厅做了挑空，二楼的发财树枯叶因此有时飘到一层。排练室被隔音棉包成黑色，贴演出海报的透明胶泛着光。", "areaCode": "5_20"}, {"bigArea": "5区·高密度居民区", "smallArea": "Wesley的家", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "和奶奶一起住的房子，不大但很温暖。他的房间塞满了电子设备——旧电脑、显示屏、各种叫不上名字的机器。窗帘永远拉着，显示器蓝光照亮他的脸，像一个小型情报中心。", "areaCode": "5_21"}, {"bigArea": "5区·高密度居民区", "smallArea": "奶奶的杂货铺", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "临街的小卖部，门面窄得只够摆两个货架。放学时间最忙，小学生涌进来买五毛钱的辣条。奶奶算账慢，但从来不差钱，最近奶奶把看店的活儿交给了个年轻的生面孔。二楼木板嘎吱响，是乐队在排练，她习惯了，有时候跟着节奏哼两句。", "areaCode": "5_22"}, {"bigArea": "6区·生态居民区", "smallArea": "雾港仓库", "owner": ["竹本律"], "isImportant": true, "isPermanent": true, "areaIntro": "靠近码头的尽头，招牌写着“雾港钓具”，字迹被海风吹得斑驳。货架上摆着鱼竿和饵料，地下室入口藏在仓库最里面，推开货架才能看见楼梯。向下两层，墙壁是加厚的，有独立的新风和供电系统，像个从末日电影里搬出来的安全屋。竹本会的会议就在这儿开，桌上永远摆着外卖盒和没喝完的咖啡。", "areaCode": "6_23"}, {"bigArea": "6区·生态居民区", "smallArea": "Berlon家老宅", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "湖泊旁的跃层小洋房。白色的外墙有些斑驳，不算大的院里有着几乎不使用的充气泳池，旁边停着Noo的旧自行车。客厅的沙发被猫挠出了线头，楼梯拐角堆着乐谱和漫画。", "areaCode": "6_24"}, {"bigArea": "6区·生态居民区", "smallArea": "渔场", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "淡水渔场，养着写鲤鱼与各类鲢。栈桥尽头有个铁皮小屋，晴南父亲在这里守着渔场，冬天生炉子，夏天开着门吹风。岸边的棚子里可以租钓竿、买鱼食，钓鱼体验票价低廉，大部分人就是来图个乐子。", "areaCode": "6_25"}, {"bigArea": "7区·城市边缘", "smallArea": "地下拳场", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "藏在废弃钢铁厂的地下一层，入口要穿过生锈的传送带和野草丛。场地不大，中央是一个铁笼围起来的拳台，四周是水泥看台。灯光惨白，照得每个人脸色发青。最近似乎换了新老板，但空气里的铁锈味永远不会变。", "areaCode": "7_27"}, {"bigArea": "7区·城市边缘", "smallArea": "能乐町", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "沿着废弃铁轨延伸的一片街区，夜幕降临时霓虹灯牌才会亮起来。招牌上写着看不懂的店名，拉开的门帘里透出暧昧的红光。街头站着揽客的人，说话声音不大，但眼神直白。正经居民很少来这里，但凌晨时分，总有出租车停在这条街的巷口。", "areaCode": "7_28"}, {"bigArea": "7区·城市边缘", "smallArea": "悠真的出租屋", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "钢铁厂旁边旧公房的顶层，月租便宜得离谱。房间不大，但收拾得很干净。窗外的风景是废弃的冷却塔和烟囱，冬天暖气烧得烫手，夏天闷热得像蒸笼。", "areaCode": "7_29"}, {"bigArea": "7区·城市边缘", "smallArea": "Olivia的出租屋", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "能乐町边缘的一栋旧公房，隔壁总是源源不断传来些不堪入耳的杂音。她睡不着时会坐在窗边，看着那条街的灯光一盏一盏熄灭。", "areaCode": "7_30"}, {"bigArea": "8区·海角", "smallArea": "深蓝海岸", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "石灰岩悬崖环抱着的一片狭长海湾，海水蓝得像油画。沙滩要徒步才能到达，所以游客不多。沿着悬崖有徒步小径，走累了可以坐在松林里看海。冬天的海浪特别大，拍在礁石上溅起白色的水雾。", "areaCode": "8_31"}, {"bigArea": "8区·海角", "smallArea": "Adriana的房车", "owner": [], "isImportant": false, "isPermanent": true, "areaIntro": "停在离海岸不远的一条柏油路边，是和船舱风格差不多的老式房车。车里收拾得整洁，小床上的抱枕让这里比船长室多了几分温馨与俏皮。", "areaCode": "8_32"}, {"bigArea": "9区·危险封闭区", "smallArea": "水怪出没区", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "禁区的水面永远笼罩着薄雾，偶尔有幽蓝的水团一闪而过。赏金猎人的快艇划破寂静，枪声惊起一群海鸟。岸边的礁石上刻着“禁止进入”，字迹被海风蚀得模糊。", "areaCode": "9_33"}, {"bigArea": "9区·危险封闭区", "smallArea": "Felix的住所", "owner": ["Felix"], "isImportant": false, "isPermanent": true, "areaIntro": "九区边缘的豪华洋房，项目在水怪禁区划定后近乎烂尾。LF成为试验区后这里再次被开发，通了水电却也几乎没人敢住。但总有人不怕这个。", "areaCode": "9_34"}, {"bigArea": "10区·自然保护区", "smallArea": "猎人小屋", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "森林深处的一座木屋，周围是落叶松和野草丛。屋外挂着晒干的皮毛和草药，空气里是松脂和烟熏的苦香。屋里光线昏暗，木架上摆着瓶瓶罐罐——里面装着叫不上名字的植物根茎、动物的骨骼。这里售卖些奇怪的食材和药品，没人知道店主的身份。", "areaCode": "10_35"}, {"bigArea": "11区·大学城", "smallArea": "Valmont's 会员商店", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "巨大的仓储式超市，层高惊人，货架像森林一样排列。推着比别处大一倍的购物车穿行其间，会有一种富足感。周末的家庭采购日，购物车里堆满了大包装的卫生纸、成箱的饮料、超大份的零食。", "areaCode": "11_36"}, {"bigArea": "11区·大学城", "smallArea": "CULF/LF大学城", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "高等教育的集中区，没有围墙，教学楼和街区的界限模糊。图书馆24小时开放，咖啡馆里的学生在讨论课题。阳光好的时候，草坪上坐着看书的学生，有人抱着吉他唱歌。", "areaCode": "11_37"}, {"bigArea": "11区·大学城", "smallArea": "凌的单人公寓", "owner": ["凌"], "isImportant": false, "isPermanent": true, "areaIntro": "大学城边缘的公寓楼，20分钟地铁直达排练室。房间不大，桌面支着办公电脑。厨房台面上摆着各种调料，冰箱里永远囤着食材。凌喜欢在家做饭，然后邀请朋友来玩。", "areaCode": "11_38"}, {"bigArea": "在地铁上", "smallArea": "在地铁上", "owner": [], "isImportant": false, "isPermanent": false, "areaIntro": "LF的地铁不算发达，严格来讲只有两条线，但足够连接主要区域。车厢里贴着各种广告——补习班、房产中介、火锅烧烤。下一站还要多久？不知道，但总会到的。", "areaCode": "0_39"}, {"bigArea": "魔鬼鱼号", "smallArea": "魔鬼鱼号", "owner": ["Adriana"], "isImportant": false, "isPermanent": false, "areaIntro": "一艘现代化改装的机帆商船，远看上去像从几百年前的海战画里驶出来的幽灵。三根桅杆耸立，船艏雕着张开的魔鬼鱼。原始外表下，黑色涂装的船壳是复合金属，甲板下的货舱装着卫星定位和液压绞盘。", "areaCode": "0_40"}];
+const OC_PACK = {"ocs": {"zayu": {"key": "zayu", "name": "杂鱼", "avatar": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAhACEAAD/4QCARXhpZgAATU0AKgAAAAgABQEGAAMAAAABAAIAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAACEAAAAAQAAAIQAAAABAAKgAgAEAAAAAQAAAICgAwAEAAAAAQAAAIAAAAAA/+EKLGh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8APD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iWE1QIENvcmUgNi4wLjAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczpJcHRjNHhtcEV4dD0iaHR0cDovL2lwdGMub3JnL3N0ZC9JcHRjNHhtcEV4dC8yMDA4LTAyLTI5LyIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIiBJcHRjNHhtcEV4dDpBcnR3b3JrVGl0bGU9IuacquWRveWQjeS9nOWTgSI+IDxkYzp0aXRsZT4gPHJkZjpBbHQ+IDxyZGY6bGkgeG1sOmxhbmc9IngtZGVmYXVsdCI+5pyq5ZG95ZCN5L2c5ZOBPC9yZGY6bGk+IDwvcmRmOkFsdD4gPC9kYzp0aXRsZT4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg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", "baseSchedule": [{"week": [0], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "警署", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "九木酒屋", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}, {"week": [1], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "福源堂", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}, {"week": [2], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "福源堂", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}, {"week": [3], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "福源堂", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}, {"week": [4], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "福源堂", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}, {"week": [5], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "警署", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "八爪胡同", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}, {"week": [6], "schedule": [{"timeRange": "00:00-03:30", "area": "九木酒屋", "type": "work", "action": "营业中"}, {"timeRange": "03:30-04:30", "area": "九木酒屋", "type": "rest", "action": "收工啦！吃饭打扫中！"}, {"timeRange": "04:30-05:30", "area": "旧港集市", "type": "buy", "action": "采购食材中"}, {"timeRange": "05:30-13:00", "area": "九木酒屋", "type": "sleep", "action": "睡眠中"}, {"timeRange": "15:00-16:30", "area": "九木酒屋", "type": "prepare", "action": "预处理食材中"}, {"timeRange": "16:30-17:00", "area": "警署", "type": "deliver", "action": "送餐中"}, {"timeRange": "17:00-18:00", "area": "九木酒屋", "type": "eat", "action": "用餐中"}, {"timeRange": "18:00-20:00", "area": "九木酒屋", "type": "prepare", "action": "做开店准备中"}, {"timeRange": "20:00-24:00", "area": "九木酒屋", "type": "work", "action": "营业中"}]}], "randomEvents": [{"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "13:00-14:00", "probability": 40, "area": "九木酒屋", "type": "eat", "action": "用餐中", "isMandatory": true}, {"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "13:00-14:00", "probability": 40, "area": "旧港集市", "type": "eat", "action": "用餐中", "isMandatory": true}, {"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "13:00-14:00", "probability": 20, "area": "小林的算命摊", "type": "rest", "action": "被小林拉到算命摊一起吃饭", "isMandatory": true}, {"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "14:00-15:00", "probability": 20, "area": "市民公园", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "14:00-15:00", "probability": 30, "area": "艺术街区", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "14:00-15:00", "probability": 20, "area": "CULF/LF大学城", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [0, 1, 2, 3, 4, 5, 6], "timeRange": "14:00-15:00", "probability": 30, "area": "旧港码头", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [3, 5, 6, 0], "timeRange": "18:00-19:00", "probability": 25, "area": "八爪胡同", "type": "buy", "action": "🛻 采购中！", "tip": "✨ 杂鱼跑去八爪胡同采购啦！酒又不够了吗～", "persist": true}, {"week": [1, 2, 4], "timeRange": "18:00-19:00", "probability": 35, "area": "LF一中", "type": "deliver", "action": "🏫 在校门口哦～", "tip": "✨ 杂鱼去给一中订晚餐的高三生送餐啦！", "persist": true}], "locationRandomActions": {"CULF/LF大学城": ["找了个靠窗的位置看书，阳光太好了！", "睡着了.", "果然还是只能看懂漫画书吗...", "偷窥小情侣中...噫～"], "LF一中": ["21号！21号呢！你的餐————", "又没遇到肆那小子放学啊...", "九木的餐在这儿————哎同学好你是几号？"], "九木酒屋": {"eat": ["吃点什么呢...炒个菜吗？", "翻翻剩菜...🧐", "煮个面条吧！"], "prepare": ["生蚝～好难撬！", "今天的茄子质量好好...", "萝卜削皮，准备炖汤和腌咸菜", "牛肉切薄片，用料酒生抽简单腌渍入味", "整理吧台，把酒瓶摆得整整齐齐"], "rest": ["下～班！", "好饿...拖个地就休息！"], "sleep": ["💤..."], "work": ["\"欢迎光临～看看想吃什么？\"", "\"里边卡座空着，您随便坐！\"", "\"蒜烤帆立贝，请慢用～❤️\"", "记下客人的点单，转身快步进了后厨", "给熟客添酒，聊聊最近的新鲜事", "正端着餐盘穿梭在桌间", "终于得闲，慢慢洗着酒杯，留意着客人的招呼手势"]}, "八爪胡同": {"buy": ["饮品的话...请帮我补乌龙茶、柠檬沙瓦基酒", "长期在你这拿，给个实在价...嘿嘿！多谢啦！", "还得麻烦您明天帮我把酒送到啊～感谢！"], "eat": ["选哪家店呢....", "肠粉好吃...加蛋加瘦肉！", "坐在小摊子前，偷师老板炒粉...", "好想再加一份鱼蛋啊..可是吃不动了"]}, "小林的算命摊": ["你怎么总吃这家炒饭...", "噎...噎住了...shui....", "晚上来吗？"], "市民公园": ["在公园小路遛弯儿", "给公园的流浪猫喂零食"], "旧港码头": ["靠在码头栏杆上，看渔船慢慢靠岸", "举着手机拍海鸥...不要突然💩啊！"], "旧港集市": {"buy": ["捏着海鲜检查状态，和摊主随口聊着今日的海货行情", "在买嫩青菜🥬", "拎着装好的花蛤袋，蹲在菜摊前挑着小葱"], "eat": ["紫金八刀汤～", "馄饨！馄饨！"]}, "福源堂": {"deliver": ["Sasa今天怎么样？", "看到诊所的金鱼，停下来逗了一会儿", "给Marcel带了刚烤的丸子😋"], "eat": ["坐在诊所角落吃饭，听Marcel和病人聊天", "你们慢慢吃，炖锅没人看呢，我马上回去。", "明天想吃什么？"], "rest": ["我血压没问题的啦～", "中、中药...一定要喝吗😭", "A————咳咳咳咳咳————"]}, "艺术街区": ["欣赏青花瓷碗中...", "好贵...", "看街头艺人画油画", "在手工饰品店给Addy挑礼物中..."], "警署": ["各位维护治安辛苦啦！订餐到啦～", "下次去我店里坐坐～", "给北原真辉递送餐盒，顺便聊两句", "看到警署忙碌的样子，轻声没有打扰", "提醒大家趁热吃，别放凉了"]}}, "marcel": {"key": "marcel", "name": "Marcel", "avatar": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAhACEAAD/4QCARXhpZgAATU0AKgAAAAgABQEGAAMAAAABAAIAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAACEAAAAAQAAAIQAAAABAAKgAgAEAAAAAQAAAICgAwAEAAAAAQAAAIAAAAAA/+EKLGh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8APD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iWE1QIENvcmUgNi4wLjAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczpJcHRjNHhtcEV4dD0iaHR0cDovL2lwdGMub3JnL3N0ZC9JcHRjNHhtcEV4dC8yMDA4LTAyLTI5LyIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIiBJcHRjNHhtcEV4dDpBcnR3b3JrVGl0bGU9IuacquWRveWQjeS9nOWTgSI+IDxkYzp0aXRsZT4gPHJkZjpBbHQ+IDxyZGY6bGkgeG1sOmxhbmc9IngtZGVmYXVsdCI+5pyq5ZG95ZCN5L2c5ZOBPC9yZGY6bGk+IDwvcmRmOkFsdD4gPC9kYzp0aXRsZT4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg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", "baseSchedule": [{"week": [0], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:00", "area": "福源堂", "type": "breakfast", "action": "吃早饭"}, {"timeRange": "08:00-12:00", "area": "福源堂", "type": "work", "action": "坐诊中"}, {"timeRange": "12:00-13:00", "area": "福源堂", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:00", "area": "福源堂", "type": "sleep", "action": "午睡中"}, {"timeRange": "14:00-17:00", "area": "福源堂", "type": "work", "action": "坐诊"}, {"timeRange": "17:00-22:00", "area": "Valmont Plaza 购物中心", "type": "rest", "action": "休息中～"}, {"timeRange": "22:00-24:00", "area": "福源堂", "type": "rest", "action": "休息中"}]}, {"week": [1], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:00", "area": "福源堂", "type": "breakfast", "action": "吃早饭"}, {"timeRange": "08:00-12:00", "area": "福源堂", "type": "work", "action": "坐诊中"}, {"timeRange": "12:00-13:00", "area": "福源堂", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:00", "area": "福源堂", "type": "sleep", "action": "午睡中"}, {"timeRange": "14:00-17:00", "area": "福源堂", "type": "work", "action": "坐诊"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "晚餐时间！"}, {"timeRange": "18:00-20:00", "area": "福源堂", "type": "rest", "action": "休息中"}, {"timeRange": "20:00-22:00", "area": "旧港集市", "type": "buy", "action": "买菜中"}, {"timeRange": "22:00-24:00", "area": "九木酒屋", "type": "eat", "action": "吃夜宵"}]}, {"week": [2], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:00", "area": "福源堂", "type": "breakfast", "action": "吃早饭"}, {"timeRange": "08:00-12:00", "area": "福源堂", "type": "work", "action": "坐诊中"}, {"timeRange": "12:00-13:00", "area": "福源堂", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:00", "area": "福源堂", "type": "sleep", "action": "午睡中"}, {"timeRange": "14:00-17:00", "area": "福源堂", "type": "work", "action": "坐诊"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "晚餐时间！"}, {"timeRange": "18:00-20:00", "area": "福源堂", "type": "rest", "action": "休息中"}]}, {"week": [3], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:30", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "08:30-09:30", "area": "市民公园", "type": "eat", "action": "吃早饭"}, {"timeRange": "09:30-12:00", "area": "市民公园", "type": "work", "action": "义诊中"}, {"timeRange": "12:00-13:00", "area": "6-11便利店", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:30", "area": "Wesley的家", "type": "work", "action": "面诊中"}, {"timeRange": "14:30-15:30", "area": "Berlon家老宅", "type": "work", "action": "面诊中"}, {"timeRange": "15:30-16:30", "area": "雾港仓库", "type": "deliver", "action": "送药"}, {"timeRange": "16:30-17:00", "area": "在地铁上", "type": "rest", "action": "🚇..."}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "晚餐时间！"}, {"timeRange": "18:00-20:00", "area": "福源堂", "type": "rest", "action": "休息中"}, {"timeRange": "20:00-22:00", "area": "福源堂", "type": "rest", "action": "休息中"}, {"timeRange": "22:00-24:00", "area": "九木酒屋", "type": "eat", "action": "吃夜宵"}]}, {"week": [4], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:00", "area": "福源堂", "type": "breakfast", "action": "吃早饭"}, {"timeRange": "08:00-12:00", "area": "福源堂", "type": "work", "action": "坐诊中"}, {"timeRange": "12:00-13:00", "area": "福源堂", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:00", "area": "福源堂", "type": "sasacheck", "action": "Sasa体检"}, {"timeRange": "14:00-17:00", "area": "福源堂", "type": "work", "action": "坐诊"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "晚餐时间！"}, {"timeRange": "18:00-20:00", "area": "福源堂", "type": "rest", "action": "休息中"}, {"timeRange": "20:00-22:00", "area": "福源堂", "type": "rest", "action": "休息中"}]}, {"week": [5], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:00", "area": "福源堂", "type": "breakfast", "action": "吃早饭"}, {"timeRange": "08:00-12:00", "area": "福源堂", "type": "work", "action": "坐诊中"}, {"timeRange": "12:00-13:00", "area": "福源堂", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:00", "area": "福源堂", "type": "sleep", "action": "午睡中"}, {"timeRange": "14:00-17:00", "area": "警署", "type": "work", "action": "异能监管局检查"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "晚餐时间！"}, {"timeRange": "18:00-20:00", "area": "福源堂", "type": "rest", "action": "休息中"}]}, {"week": [6], "schedule": [{"timeRange": "00:00-07:00", "area": "福源堂", "type": "sleep", "action": "睡眠中"}, {"timeRange": "07:00-08:00", "area": "福源堂", "type": "breakfast", "action": "吃早饭"}, {"timeRange": "08:00-12:00", "area": "福源堂", "type": "work", "action": "坐诊中"}, {"timeRange": "12:00-13:00", "area": "福源堂", "type": "eat", "action": "吃午餐"}, {"timeRange": "13:00-14:00", "area": "福源堂", "type": "sleep", "action": "午睡中"}, {"timeRange": "14:00-17:00", "area": "福源堂", "type": "work", "action": "坐诊"}, {"timeRange": "17:00-18:00", "area": "福源堂", "type": "eat", "action": "晚餐时间！"}, {"timeRange": "18:00-20:00", "area": "福源堂", "type": "rest", "action": "休息中"}, {"timeRange": "20:00-22:00", "area": "福源堂", "type": "rest", "action": "休息中"}]}], "randomEvents": [{"week": [2], "timeRange": "20:00-24:00", "probability": 30, "area": "九木酒屋", "type": "eat", "action": "吃夜宵", "isMandatory": true}, {"week": [2], "timeRange": "20:00-24:00", "probability": 35, "area": "白日 Livehouse", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [2], "timeRange": "20:00-24:00", "probability": 35, "area": "能乐町", "type": "rest", "action": "闲逛中", "isMandatory": true}, {"week": [4, 6], "timeRange": "22:00-24:00", "probability": 30, "area": "福源堂", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [4, 6], "timeRange": "22:00-24:00", "probability": 25, "area": "深蓝海岸", "type": "rest", "action": "休息中", "isMandatory": true}, {"week": [4, 6], "timeRange": "22:00-24:00", "probability": 25, "area": "水怪出没区", "type": "rest", "action": "散心中", "isMandatory": true}, {"week": [4, 6], "timeRange": "22:00-24:00", "probability": 20, "area": "魔鬼鱼号", "type": "rest", "action": "取货中", "isMandatory": true}, {"week": [5], "timeRange": "20:00-24:00", "probability": 45, "area": "雾港仓库", "type": "work", "action": "来看看", "isMandatory": true}, {"week": [5], "timeRange": "20:00-24:00", "probability": 55, "area": "地下拳场", "type": "work", "action": "工作中", "isMandatory": true}, {"week": [2, 4], "timeRange": "13:00-14:00", "probability": 25, "area": "融大附中", "type": "work", "action": "📖 校园健康讲座", "tip": "✨ Marcel去融大附中做校园卫生安全讲座啦！", "persist": true}, {"week": [1], "timeRange": "10:00-11:30", "probability": 25, "area": "警署", "type": "work", "action": "🔍 异能局常规审查", "tip": "✨ 根据异能局规定，在册登记的超能力者需要定期报道复查", "persist": true}, {"week": [0, 6], "timeRange": "09:30-11:00", "probability": 30, "area": "猎人小屋", "type": "rest", "action": "🌿 采购草药", "tip": "✨ Marcel去猎人小屋采购草药啦，要配新药膏咯！", "persist": true}], "locationRandomActions": {"6-11便利店": {"eat": ["🍱便当麻烦帮我加热吧｡", "嘶...好烫｡", "再来杯咖啡"]}, "Berlon家老宅": {"work": ["Lee那边没事儿，竹本家的小子我盯着呢。", "家里的药箱该补了，我给你们留了些常备药。"]}, "Valmont Plaza 购物中心": {"rest": ["找个长椅坐会儿，人太多了闹得慌", "买杯冰饮🧊", "Sasa...？SASA!!...原来在这儿呢..吓死先生了。", "想吃什么？泰餐？"]}, "Wesley的家": {"work": ["孙子还省心？", "这几天睡得还稳，没再头晕了吧？"]}, "九木酒屋": {"eat": ["杂鱼，来碗味增汤，少放点盐", "厨房下水道还堵吗？", "有什么炒菜？你随便炒。", "怎么？医生下班还不能喝酒了（笑）", "看着店里的客人，嘴角勾着笑看热闹"]}, "在地铁上": ["地铁———晕车患者的福音"], "地下拳场": {"work": ["不要命了？", "Felix...让我在这种地方呆着，总要多给点诊费吧？"]}, "市民公园": {"eat": ["豆浆不错｡", "啧｡太油了｡", "今天还去那家早餐店吗?", "Sasa还准备了餐盒啊...这小子有心了｡"], "work": ["张大爷?又来了?血压又高了吧?", "今天感觉怎么样?比上次强点没?", "血压得坚持测｡可别偷懒", "您这个血糖问题还得再调理...", "我?我是医生,我不是鬼(笑)...别薅我鸭子👋🏻"]}, "旧港集市": {"buy": ["老板，这青菜怎么卖？", "正在把橙子塞进身体里", "捏捏番茄", "顺道买包糖，Sasa爱吃甜的"]}, "水怪出没区": {"rest": ["摸摸水怪触手。", "...起雾了。", "只留下一团暗夜下的黑影。"]}, "深蓝海岸": {"rest": ["靠在礁石上，听着海浪声发呆🌊", "海水...", "捡些漂亮的贝壳，随手塞进口袋"]}, "猎人小屋": ["老板，来点草药，配点药膏...那边儿有点麻烦。", "顺道买个药杵，家里的坏了", "屋里的松脂味，还挺安神的", "山里最近怎么样？", "给老板带了包凉茶。"], "白日Livehouse": {"rest": ["找个角落坐下，听着歌喝点酒", "😋", "😎"]}, "福源堂": {"breakfast": ["喝杯咖啡?☕️", "今天是煎蛋饼?嗯,好吃｡", "昨晚睡得腰有些疼啊｡"], "eat": ["Sasa?别忙活了,来先吃饭｡", "这牛肉好吃｡", "凉拌黄瓜?有营养啊｡", "嗯...炖的还挺香😌"], "rest": ["但愿别来什么活儿...清净会儿", "Sasa?电视调大点声｡", "(趴在沙发上,似乎睡着了)", "洗好的衣服该晾了啊｡", "晃着水杯里的水，看着金鱼缸发呆🐠"], "sasacheck": ["今天这状态不错嘛", "最近什么时候头疼过还记得吗?", "稳定多了(笑)", "你这手...给先生看看｡昨天烫到的?怎么不说?"], "sleep": ["呼噜呼噜💤", "...鸭鸭🌀"], "work": ["处理些擦伤､感冒､跌打损伤这类小毛病", "汤药回去煎二十分钟...记好了", "明天这个点儿回来换药,不能耽误了,明白吗?", "舌苔厚腻,脾胃不和,忌辛辣生冷,我开个方子｡", "头疼是神经性的,少熬夜,等下去拿药｡", "你这只是扭伤...不信我?想拍片得去大医院,我这小地方可拍不了｡"]}, "能乐町": {"rest": ["茶屋...不错。", "办的是正事儿。", "来买...霓虹助剂。"]}, "融大附中": ["准备做午间卫生安全讲座", "主题是什么？结膜炎？"], "警署": {"check": ["Marcel.", "材料都没过期吧？"], "work": ["这位没什么社会危害性。", "容易自燃？有意思。", "最近私闯水怪出没区的市民很多啊，你们不去问问？"]}, "雾港仓库": {"deliver": ["药放这了，注意剂量", "门口血腥味这么重，就不能收拾干净点？", "真不用给你推荐个心理医生？"], "work": ["驾轻就熟地给自己盛杯咖啡。", "Lee，你腿怎么样？", "来看看有什么事儿？"]}, "魔鬼鱼号": ["Addy？东西我取走了？", "小心点儿，最近查得严。", "...呕...你这船还是这么晃..."]}}}, "total": 19, "empty": ["肆", "小林哲也", "北原真辉", "松本悠真", "凌", "渡边晴南", "Sophia", "Leona", "Lee", "Noo", "竹本律", "Adriana", "Felix", "Olivia", "Wesley", "Sasa", "Adam"]};
+
+const WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
+const SLOT_MIN = 30, SLOTS = 48;
+const OCS = OC_PACK.ocs;
+const OC_KEYS = Object.keys(OCS);
+const WARN = [];
+
+/* ================= 工具 ================= */
+function pad(n){return String(n).padStart(2,'0');}
+function slotLabel(s){return pad(Math.floor(s/2))+':'+(s%2?'30':'00');}
+function slotRangeLabel(a,b){return slotLabel(a)+'–'+pad(Math.floor((b+1)/2))+':'+((b+1)%2?'30':'00');}
+function pct(p){return Math.round(p*1000)/10;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function initials(name){return (name||'?').trim().slice(0,1);}
+function ocColor(key){
+  const PALETTE=['#e0615c','#4d9de0','#5bbf8a','#c77dd6','#e0a03f','#43b7c4','#8f83ea','#d981a9','#8aa84b','#b98a5e'];
+  const i=Math.max(0,OC_KEYS.indexOf(key));
+  return PALETTE[i%PALETTE.length];
+}
+
+// "HH:MM-HH:MM" -> [[s,e],...] 槽位区间（保留跨午夜两段）
+function parseRange(tr){
+  if(typeof tr!=='string') return null;
+  const m=/^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/.exec(tr);
+  if(!m) return null;
+  let sh=+m[1], sm=+m[2], eh=+m[3], em=+m[4];
+  if(sm>59||em>59||sh>24||eh>24) return null;
+  const s=sh*60+sm, e=eh*60+em;
+  if(s>=1440||e>1440) return null;
+  if(e===s) return null;
+  if(e>s){
+    const a=Math.floor(s/SLOT_MIN), b=Math.min(SLOTS-1, Math.ceil(e/SLOT_MIN)-1);
+    return b>=a?[[a,b]]:null;
+  }
+  const a=Math.floor(s/SLOT_MIN), b=Math.max(0,Math.ceil(e/SLOT_MIN)-1);
+  return [[a,SLOTS-1],[0,b]];
+}
+
+/* ================= 地点索引 ================= */
+const AREA_INFO={};
+AREA_DATA.forEach(a=>{AREA_INFO[a.smallArea]=a;});
+const BIG_AREAS=[...new Set(AREA_DATA.map(a=>a.bigArea))];
+const WEEK_LABEL_SHORT=['日','一','二','三','四','五','六'];
+
+/* ================= 构建在场表 ================= */
+// TABLE[area][week][slot] = [{key,name,avatar,status,prob,records:[]}]
+const TABLE={};
+
+function bucket(area,week,slot){
+  TABLE[area]=TABLE[area]||{};
+  TABLE[area][week]=TABLE[area][week]||{};
+  TABLE[area][week][slot]=TABLE[area][week][slot]||{};
+  return TABLE[area][week][slot];
+}
+
+(function build(){
+  OC_KEYS.forEach(key=>{
+    const oc=OCS[key];
+    const items=[];
+    // 固定日程
+    (oc.baseSchedule||[]).forEach(g=>{
+      const weeks=(g.week||[]).filter(w=>w>=0&&w<=6);
+      (g.schedule||[]).forEach(it=>{
+        const segs=parseRange(it.timeRange);
+        if(!segs){WARN.push(`${oc.name}：固定日程时间无法解析「${it.timeRange}」`);return;}
+        if(!weeks.length) return;
+        items.push({segs,weeks,rec:{kind:'fixed',prob:1,area:it.area,action:it.action,type:it.type,tip:'',group:'base',range:it.timeRange}});
+      });
+    });
+    // 随机事件
+    (oc.randomEvents||[]).forEach(e=>{
+      const segs=parseRange(e.timeRange);
+      if(!segs){WARN.push(`${oc.name}：随机事件时间无法解析「${e.timeRange}」`);return;}
+      const weeks=(e.week||[]).filter(w=>w>=0&&w<=6);
+      if(!weeks.length) return;
+      const prob=Math.max(0,Math.min(100,Number(e.probability)||0))/100;
+      const group=e.timeRange+'@'+weeks.slice().sort((a,b)=>a-b).join(',');
+      items.push({segs,weeks,rec:{
+        kind:e.isMandatory?'mandatory':'random',
+        prob, area:e.area, action:e.action, type:e.type, tip:e.tip||'',
+        group, range:e.timeRange, persist:!!e.persist
+      }});
+    });
+
+    items.forEach(it=>{
+      it.weeks.forEach(w=>{
+        it.segs.forEach(([a,b])=>{
+          for(let s=a;s<=b;s++){
+            const area=it.rec.area;
+            if(!area) continue;
+            const cell=bucket(area,w,s);
+            cell[key]=cell[key]||{key,name:oc.name,avatar:oc.avatar,records:[]};
+            cell[key].records.push(it.rec);
+          }
+        });
+      });
+    });
+  });
+
+  // 汇总：状态优先级 / 在场概率
+  Object.keys(TABLE).forEach(area=>{
+    for(let w=0;w<7;w++){
+      for(let s=0;s<SLOTS;s++){
+        const cell=TABLE[area][w]&&TABLE[area][w][s];
+        if(!cell) continue;
+        const arr=[];
+        Object.values(cell).forEach(p=>{
+          const hasFixed=p.records.some(r=>r.kind==='fixed');
+          const hasMand=p.records.some(r=>r.kind==='mandatory');
+          const status=hasFixed?'fixed':(hasMand?'mandatory':'random');
+          const prob=hasFixed?1:Math.max(...p.records.map(r=>r.prob));
+          arr.push({key:p.key,name:p.name,avatar:p.avatar,status,prob,records:p.records});
+        });
+        arr.sort((x,y)=>statusRank(x.status)-statusRank(y.status)||x.name.localeCompare(y.name,'zh'));
+        TABLE[area][w][s]=arr;
+      }
+    }
+  });
+})();
+
+function statusRank(s){return s==='fixed'?0:(s==='mandatory'?1:2);}
+
+/* ================= 状态 ================= */
+const LS_KEY='lionfish_encounter_state_v1';
+const ALL_WEEKS=[0,1,2,3,4,5,6];
+
+function defaultArea(){
+  // 优先选有在场记录的地点
+  for(const a of AREA_DATA){
+    const t=TABLE[a.smallArea];
+    if(!t) continue;
+    for(let w=0;w<7;w++){for(let s=0;s<SLOTS;s++){if(t[w]&&t[w][s]&&t[w][s].length) return a.smallArea;}}
+  }
+  return AREA_DATA[0]?AREA_DATA[0].smallArea:'';
+}
+
+let state=(function(){
+  const d={
+    bigArea:BIG_AREAS[0], area:defaultArea(),
+    weeks:ALL_WEEKS.slice(), slotStart:0, slotEnd:47,
+    persons:OC_KEYS.slice(),
+    layers:{fixed:true,mandatory:true,random:true},
+    threshold:0, onlyConflict:false, view:'matrix', level:'all', theme:'dark'
+  };
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw) return d;
+    const s=JSON.parse(raw);
+    const merged={...d,...s};
+    merged.layers={...d.layers,...(s.layers||{})};
+    // 清理已不存在的数据
+    merged.persons=(merged.persons||[]).filter(k=>OC_KEYS.includes(k));
+    if(!merged.persons.length) merged.persons=OC_KEYS.slice();
+    if(!AREA_INFO[merged.area] && !TABLE[merged.area]) merged.area=d.area;
+    if(AREA_INFO[merged.area]) merged.bigArea=AREA_INFO[merged.area].bigArea;
+    if(!BIG_AREAS.includes(merged.bigArea)) merged.bigArea=d.bigArea;
+    if(!Array.isArray(merged.weeks)||!merged.weeks.length) merged.weeks=ALL_WEEKS.slice();
+    return merged;
+  }catch(e){return d;}
+})();
+
+function saveState(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+
+/* ================= 在场 / 相遇计算 ================= */
+function personsAt(area,week,slot){
+  const arr=(TABLE[area]&&TABLE[area][week]&&TABLE[area][week][slot])||[];
+  const out=[];
+  arr.forEach(p=>{
+    if(!state.persons.includes(p.key)) return;
+    const recs=p.records.filter(r=>{
+      if(!state.layers[r.kind]) return false;
+      if(r.kind!=='fixed' && r.prob*100+1e-6 < state.threshold) return false;
+      return true;
+    });
+    if(!recs.length) return;
+    const hasFixed=recs.some(r=>r.kind==='fixed');
+    const hasMand=recs.some(r=>r.kind==='mandatory');
+    const status=hasFixed?'fixed':(hasMand?'mandatory':'random');
+    const prob=hasFixed?1:Math.max(...recs.map(r=>r.prob));
+    out.push({key:p.key,name:p.name,avatar:p.avatar,status,prob,records:recs});
+  });
+  out.sort((a,b)=>statusRank(a.status)-statusRank(b.status)||a.name.localeCompare(b.name,'zh'));
+  return out;
+}
+
+function pairsOf(persons){
+  const res=[];
+  for(let i=0;i<persons.length;i++){
+    for(let j=i+1;j<persons.length;j++){
+      const a=persons[i], b=persons[j];
+      const bothFixed=(a.status==='fixed'&&b.status==='fixed');
+      const p=bothFixed?1:a.prob*b.prob;
+      res.push({a,b,def:bothFixed,prob:p,level:bothFixed?'def':(p>=0.5?'high':'low')});
+    }
+  }
+  return res;
+}
+
+function cellLevel(pairs){
+  if(!pairs.length) return null;
+  if(pairs.some(x=>x.def)) return 'def';
+  if(pairs.some(x=>x.level==='high')) return 'high';
+  return 'low';
+}
+
+function strongestStatus(persons){
+  if(!persons.length) return 'none';
+  if(persons.some(p=>p.status==='fixed')) return 'fixed';
+  if(persons.some(p=>p.status==='mandatory')) return 'mandatory';
+  return 'random';
+}
+
+/* ================= 渲染：筛选器 ================= */
+const $=id=>document.getElementById(id);
+
+function renderBigChips(){
+  $('bigChips').innerHTML=BIG_AREAS.map(b=>
+    `<button class="chip ${state.bigArea===b?'on':''}" data-big="${esc(b)}">${esc(b)}</button>`
+  ).join('');
+  $('bigChips').querySelectorAll('[data-big]').forEach(btn=>{
+    btn.onclick=()=>{
+      state.bigArea=btn.dataset.big;
+      const first=AREA_DATA.find(a=>a.bigArea===state.bigArea);
+      state.area=first?first.smallArea:state.area;
+      commit();
+    };
+  });
+}
+
+function areaListFor(big, kw){
+  let list=AREA_DATA.filter(a=>a.bigArea===big);
+  if(kw) list=list.filter(a=>a.smallArea.toLowerCase().includes(kw.toLowerCase())||(a.areaIntro||'').includes(kw));
+  return list;
+}
+
+function renderAreaSelect(){
+  const kw=$('areaSearch').value.trim();
+  let list=areaListFor(state.bigArea,kw);
+  // 未登记地点
+  const unreg=Object.keys(TABLE).filter(a=>!AREA_INFO[a]);
+  if(!list.some(a=>a.smallArea===state.area) && state.area && AREA_INFO[state.area]){
+    list=AREA_DATA.filter(a=>a.smallArea===state.area).concat(list);
+  }
+  const opts=[];
+  list.forEach(a=>{
+    const perm=a.isPermanent!==false?'● ':'○ ';
+    opts.push(`<option value="${esc(a.smallArea)}" ${state.area===a.smallArea?'selected':''}>${perm}${esc(a.smallArea)}</option>`);
+  });
+  if(unreg.length){
+    opts.push(`<optgroup label="未登记地点">`);
+    unreg.forEach(n=>{
+      opts.push(`<option value="${esc(n)}" ${state.area===n?'selected':''}>⚠ ${esc(n)}</option>`);
+    });
+    opts.push(`</optgroup>`);
+  }
+  $('areaSelect').innerHTML=opts.join('')||`<option value="">无匹配地点</option>`;
+}
+
+function renderPersonChips(){
+  $('personChips').innerHTML=OC_KEYS.map(k=>{
+    const oc=OCS[k];
+    const on=state.persons.includes(k);
+    return `<button class="chip ${on?'on':''}" data-key="${esc(k)}">${esc(oc.name)}</button>`;
+  }).join('');
+  $('personChips').querySelectorAll('[data-key]').forEach(btn=>{
+    btn.onclick=()=>{
+      const k=btn.dataset.key;
+      if(state.persons.includes(k)) state.persons=state.persons.filter(x=>x!==k);
+      else state.persons.push(k);
+      if(!state.persons.length) state.persons=OC_KEYS.slice();
+      commit();
+    };
+  });
+}
+
+function renderWeekChips(){
+  $('weekChips').innerHTML=ALL_WEEKS.map(w=>{
+    const on=state.weeks.includes(w);
+    return `<button class="chip mini ${on?'on':''}" data-w="${w}">${WEEK[w]}</button>`;
+  }).join('');
+  $('weekChips').querySelectorAll('[data-w]').forEach(btn=>{
+    btn.onclick=()=>{
+      const w=+btn.dataset.w;
+      if(state.weeks.includes(w)){
+        if(state.weeks.length===1) return;
+        state.weeks=state.weeks.filter(x=>x!==w);
+      } else state.weeks.push(w);
+      state.weeks.sort((a,b)=>a-b);
+      commit();
+    };
+  });
+}
+
+function renderTimeSelects(){
+  const opts=[];
+  for(let s=0;s<SLOTS;s++) opts.push(s);
+  $('slotStart').innerHTML=opts.map(s=>`<option value="${s}" ${state.slotStart===s?'selected':''}>${slotLabel(s)}</option>`).join('');
+  $('slotEnd').innerHTML=opts.map(s=>`<option value="${s}" ${state.slotEnd===s?'selected':''}>${s===47?'24:00':slotLabel(s+1)}</option>`).join('');
+}
+
+function renderLayerToggles(){
+  document.querySelectorAll('#layerToggles [data-layer]').forEach(btn=>{
+    btn.classList.toggle('on',!!state.layers[btn.dataset.layer]);
+  });
+  $('onlyConflict').classList.toggle('on',state.onlyConflict);
+  $('threshold').value=state.threshold;
+  $('thresholdVal').textContent=state.threshold+'%';
+}
+
+/* ================= 渲染：矩阵 ================= */
+function renderMatrix(){
+  const grid=$('matrix');
+  const weeks=state.weeks.slice().sort((a,b)=>a-b);
+  const area=state.area;
+  const s0=Math.min(state.slotStart,state.slotEnd), s1=Math.max(state.slotStart,state.slotEnd);
+
+  if(!weeks.length){
+    grid.style.gridTemplateColumns='1fr';
+    grid.innerHTML='';
+    showEmpty('还没有选择星期','至少勾选一个星期，矩阵才有列可画');
+    return;
+  }
+
+  grid.style.gridTemplateColumns=`58px repeat(${weeks.length}, minmax(74px,1fr))`;
+
+  let html='';
+  html+=`<div class="corner">时间</div>`;
+  const today=new Date().getDay();
+  weeks.forEach(w=>{
+    html+=`<div class="hdr ${w===today?'today':''}">${WEEK[w]}</div>`;
+  });
+
+  let totalCells=0, encCells=0;
+  const rows=[];
+  for(let s=s0;s<=s1;s++){
+    const isHour=(s%2===0);
+    html+=`<div class="timecell ${isHour?'hour':''}">${slotLabel(s)}</div>`;
+    weeks.forEach(w=>{
+      const persons=personsAt(area,w,s);
+      const pairs=pairsOf(persons);
+      const level=cellLevel(pairs);
+      const status=strongestStatus(persons);
+      if(persons.length) totalCells++;
+      if(level) encCells++;
+      const dim=(state.onlyConflict && !level)?' dim':'';
+      let inner='';
+      const shown=persons.slice(0,2);
+      shown.forEach(p=>{
+        inner+=`<span class="badge" style="background:${ocColor(p.key)}" title="${esc(p.name)}">${esc(initials(p.name))}</span>`;
+      });
+      if(persons.length>2) inner+=`<span class="more">+${persons.length-2}</span>`;
+      html+=`<div class="cell st-${status} ${level?'lv-'+level:''} ${isHour?'hour':''}${dim}" data-w="${w}" data-s="${s}">${inner}${level?`<span class="enc-badge lv-${level}">${persons.length}</span>`:''}</div>`;
+      rows.push({w,s,persons,pairs,level,status});
+    });
+  }
+  grid.innerHTML=html;
+
+  // 状态
+  const areaInfo=AREA_INFO[area];
+  if(!totalCells){
+    showEmpty('这个地点这会儿没人',
+      `「${area}」在所选星期与时段内没有匹配的在场记录，换个地点或放宽筛选试试`);
+  } else if(state.onlyConflict && !encCells){
+    showEmpty('没有相遇','当前筛选下该地点没有 ≥2 人同时同地的时段');
+  } else hideEmpty();
+
+  // 悬浮/点击
+  let hoverCell=null;
+  grid.querySelectorAll('.cell').forEach(cell=>{
+    const w=+cell.dataset.w, s=+cell.dataset.s;
+    cell.addEventListener('mouseenter',e=>{
+      hoverCell=cell;
+      highlight(w,s);
+      showTooltip(e,area,w,s);
+    });
+    cell.addEventListener('mousemove',e=>{ if(hoverCell) moveTooltip(e); });
+    cell.addEventListener('mouseleave',()=>{
+      hoverCell=null; clearHighlight(); hideTooltip();
+    });
+    cell.addEventListener('click',()=>openDrawer(area,w,s,cell));
+  });
+
+  renderStats(encCells);
+  renderConflictCount();
+  if(pendingScroll){ const p=pendingScroll; pendingScroll=null; scrollToCell(p.week,p.slot); }
+}
+
+function highlight(w,s){
+  document.querySelectorAll('#matrix .cell').forEach(c=>{
+    c.classList.toggle('hl',+c.dataset.w===w||+c.dataset.s===s);
+  });
+}
+function clearHighlight(){
+  document.querySelectorAll('#matrix .cell.hl').forEach(c=>c.classList.remove('hl'));
+}
+
+let pendingScroll=null;
+function scrollToCell(w,s){
+  const cell=document.querySelector(`#matrix .cell[data-w="${w}"][data-s="${s}"]`);
+  if(!cell) return;
+  cell.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});
+  cell.classList.add('hl');
+  setTimeout(()=>cell.classList.remove('hl'),1500);
+}
+
+function showEmpty(title,desc){
+  const el=$('emptyHint');
+  el.innerHTML=`<span class="big">🫧</span><b>${esc(title)}</b><span>${esc(desc)}</span>`;
+  el.classList.remove('hidden');
+}
+function hideEmpty(){ $('emptyHint').classList.add('hidden'); }
+
+function renderStats(encCells){
+  const n=OC_KEYS.length;
+  $('statChip').innerHTML=`已载入 <b>${n}</b> / ${OC_PACK.total} 位 OC · 本地点冲突格 <b>${encCells}</b>`;
+}
+
+/* ================= tooltip ================= */
+const tt=$('tooltip');
+let ttPos={x:0,y:0};
+
+function statusTag(p){
+  if(p.status==='fixed') return `<span class="tt-tag fixed">一定在 100%</span>`;
+  if(p.status==='mandatory') return `<span class="tt-tag mand">必然随机 ${pct(p.prob)}%</span>`;
+  return `<span class="tt-tag rand">真随机 ${pct(p.prob)}%</span>`;
+}
+
+function showTooltip(e,area,w,s){
+  const persons=personsAt(area,w,s);
+  const pairs=pairsOf(persons);
+  let html=`<div class="tt-head"><span class="tt-area">${esc(area)}</span><span>${WEEK[w]} ${slotRangeLabel(s,s)}</span></div>`;
+  if(!persons.length){
+    html+=`<div class="tt-act">这一格没有人在场</div>`;
+  }else{
+    persons.forEach(p=>{
+      const acts=p.records.map(r=>esc(r.action||'—')).join(' / ');
+      html+=`<div class="tt-row"><span class="tt-dot" style="background:${ocColor(p.key)}"></span><span class="tt-name">${esc(p.name)}</span>${statusTag(p)}<span class="tt-act">${acts}</span></div>`;
+    });
+    if(pairs.length){
+      html+=`<div class="tt-enc">`;
+      pairs.slice(0,4).forEach(x=>{
+        html+=`<div class="${x.level}">${esc(x.a.name)} × ${esc(x.b.name)} · ${x.def?'一定相遇':'概率相遇'} ${pct(x.prob)}%</div>`;
+      });
+      if(pairs.length>4) html+=`<div class="tt-act">…共 ${pairs.length} 对</div>`;
+      html+=`</div>`;
+    }
+  }
+  tt.innerHTML=html;
+  tt.classList.add('show');
+  moveTooltip(e);
+}
+
+function moveTooltip(e){
+  const pad=14, w=tt.offsetWidth, h=tt.offsetHeight;
+  let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+w>window.innerWidth-8) x=e.clientX-w-pad;
+  if(y+h>window.innerHeight-8) y=Math.max(8,window.innerHeight-h-8);
+  tt.style.left=Math.max(8,x)+'px';
+  tt.style.top=y+'px';
+}
+function hideTooltip(){ tt.classList.remove('show'); }
+
+/* ================= 抽屉 ================= */
+function openDrawer(area,w,s,cellEl){
+  const persons=personsAt(area,w,s);
+  const pairs=pairsOf(persons);
+  const level=cellLevel(pairs);
+  const info=AREA_INFO[area];
+
+  $('drTitle').textContent=area;
+  $('drSub').textContent=`${info?info.bigArea+' · ':''}${WEEK[w]} ${slotRangeLabel(s,s)}`;
+  let html='';
+
+  if(pairs.length){
+    html+=`<div class="enc-box ${level}">
+      <div class="eh">${level==='def'?'⚠ 一定相遇':(level==='high'?'◆ 概率相遇（较高）':'◇ 概率相遇（较低）')}</div>
+      ${pairs.map(x=>`<div>${esc(x.a.name)} × ${esc(x.b.name)} · <b>${pct(x.prob)}%</b>${x.def?'（两人均固定在场）':''}</div>`).join('')}
+      <div style="color:var(--text2);margin-top:4px;font-size:11.5px">联合概率按独立事件估算：固定 × 随机 = 随机方概率，随机 × 随机 = 两者相乘。</div>
+    </div>`;
+  }else if(persons.length===1){
+    html+=`<div class="enc-box low"><div class="eh">只有一个人在场</div>${esc(persons[0].name)} · 独占这个地点</div>`;
+  }else{
+    html+=`<div class="enc-box low"><div class="eh">这个时段没人</div>所选筛选条件下该格没有在场记录。</div>`;
+  }
+
+  persons.forEach(p=>{
+    html+=`<div class="pcard">
+      <div class="phead">
+        ${p.avatar?`<img class="pav" src="${p.avatar}" alt="" style="border-color:${ocColor(p.key)}">`:`<span class="pavt" style="border-color:${ocColor(p.key)}">${esc(initials(p.name))}</span>`}
+        <span class="pname">${esc(p.name)}</span>
+        ${statusTag(p)}
+        <span class="pprob">${pct(p.prob)}%</span>
+      </div>`;
+    p.records.forEach(r=>{
+      const kind=r.kind==='fixed'?'固定日程':(r.kind==='mandatory'?'必然随机分支':'真随机事件');
+      html+=`<div class="rec">
+        <b>${kind}</b> · ${esc(r.range)} · <b>${esc(r.action||'—')}</b>
+        ${r.type?` <span class="tag-inline">${esc(r.type)}</span>`:''}
+        ${r.kind!=='fixed'?` · 命中概率 ${pct(r.prob)}%`:''}
+        ${r.tip?`<br>💬 ${esc(r.tip)}`:''}
+      </div>`;
+    });
+    // 地点话术池
+    const pool=OCS[p.key]&&OCS[p.key].locationRandomActions&&OCS[p.key].locationRandomActions[area];
+    if(Array.isArray(pool)&&pool.length){
+      html+=`<div class="rec">💭 该地点随机话术：${esc(pool.slice(0,2).join(' / '))}${pool.length>2?' …':''}</div>`;
+    }
+    html+=`</div>`;
+  });
+
+  if(info&&info.areaIntro){
+    html+=`<div class="pcard" style="font-size:12px;color:var(--text2);line-height:1.75">
+      <div style="font-weight:600;color:var(--text);margin-bottom:5px">地点简介</div>${esc(info.areaIntro)}</div>`;
+  }
+  if(!info){
+    html+=`<div class="pcard" style="font-size:12px;color:var(--high)">⚠ 这个地点没有登记在 areaData.json 中，暂归入「未登记地点」。</div>`;
+  }
+
+  $('drBody').innerHTML=html;
+  $('drawer').classList.add('show');
+  $('backdrop').classList.add('show');
+}
+function closeDrawer(){
+  $('drawer').classList.remove('show');
+  $('backdrop').classList.remove('show');
+}
+
+/* ================= 冲突一览 ================= */
+let conflictCache=null;
+function buildConflicts(){
+  const out=[];
+  // 地点顺序：areaData 顺序 + 未登记
+  const areas=AREA_DATA.map(a=>a.smallArea).filter(a=>TABLE[a]);
+  Object.keys(TABLE).forEach(a=>{ if(!areas.includes(a)) areas.push(a); });
+
+  areas.forEach(area=>{
+    for(let w=0;w<7;w++){
+      let prev=null;
+      for(let s=0;s<SLOTS;s++){
+        const persons=personsAt(area,w,s);
+        if(persons.length<2){ prev=null; continue; }
+        const pairs=pairsOf(persons);
+        const level=cellLevel(pairs);
+        const sig=persons.map(p=>p.key).sort().join(',')+'|'+level+'|'+pairs.map(x=>x.def?'d':Math.round(x.prob*100)).join(',');
+        if(prev&&prev.sig===sig&&prev.end===s-1){
+          prev.end=s; prev.persons=persons; prev.pairs=pairs;
+        }else{
+          prev={sig,area,week:w,start:s,end:s,persons,pairs,level};
+          out.push(prev);
+        }
+      }
+    }
+  });
+
+  out.sort((a,b)=>{
+    const ba=(AREA_INFO[a.area]||{}).bigArea||'zzz', bb=(AREA_INFO[b.area]||{}).bigArea||'zzz';
+    if(ba!==bb) return ba.localeCompare(bb,'zh');
+    if(a.area!==b.area) return a.area.localeCompare(b.area,'zh');
+    if(a.week!==b.week) return a.week-b.week;
+    return a.start-b.start;
+  });
+  return out;
+}
+
+function renderConflictView(){
+  if(!conflictCache) conflictCache=buildConflicts();
+  const all=conflictCache;
+  const filtered=all.filter(c=>state.level==='all'||c.level===state.level);
+  const cntDef=all.filter(c=>c.level==='def').length;
+  const cntHigh=all.filter(c=>c.level==='high').length;
+  const cntLow=all.filter(c=>c.level==='low').length;
+  $('cfSummary').innerHTML=`共 <b style="color:var(--text)">${all.length}</b> 处 · 一定相遇 ${cntDef} · 高概率 ${cntHigh} · 低概率 ${cntLow}`;
+
+  if(!filtered.length){
+    $('cfList').innerHTML=`<div class="empty" style="position:static;padding:60px 20px">
+      <span class="big">🫧</span><b>没有符合条件的冲突</b><span>放宽相遇等级或人物筛选试试</span></div>`;
+    return;
+  }
+
+  $('cfList').innerHTML=filtered.map((c,i)=>{
+    const info=AREA_INFO[c.area];
+    const lvlText=c.level==='def'?'一定相遇':(c.level==='high'?'概率 ≥50%':'概率 <50%');
+    const pairsHtml=c.pairs.map(x=>{
+      const aTag=x.a.status==='fixed'?'固定':`${x.a.status==='mandatory'?'必然随机':'真随机'} ${pct(x.a.prob)}%`;
+      const bTag=x.b.status==='fixed'?'固定':`${x.b.status==='mandatory'?'必然随机':'真随机'} ${pct(x.b.prob)}%`;
+      return `<div class="cf-pair"><span class="who">${esc(x.a.name)} × ${esc(x.b.name)}</span>
+        <span class="p">· ${x.def?'一定相遇':(x.level==='high'?'概率相遇':'概率相遇')} <b>${pct(x.prob)}%</b>
+        <span class="tag-inline">${esc(x.a.name)}：${aTag}</span>
+        <span class="tag-inline">${esc(x.b.name)}：${bTag}</span></span></div>`;
+    }).join('');
+    const metas=c.persons.map(p=>{
+      const acts=[...new Set(p.records.map(r=>r.action).filter(Boolean))].join(' / ');
+      return `${p.name}${acts?'（'+esc(acts)+'）':''}`;
+    }).join('，');
+    return `<div class="cf-card ${c.level}" data-i="${i}">
+      <div class="cf-top">
+        <span class="cf-area">${esc(c.area)}</span>
+        <span class="cf-big">${esc(info?info.bigArea:'未登记地点')}</span>
+        <span class="cf-lvl ${c.level}">${lvlText}</span>
+        <span class="cf-time">${WEEK[c.week]} ${slotRangeLabel(c.start,c.end)}</span>
+      </div>
+      <div class="cf-pairs">${pairsHtml}</div>
+      <div class="cf-meta">${metas}</div>
+    </div>`;
+  }).join('');
+
+  $('cfList').querySelectorAll('[data-i]').forEach(el=>{
+    el.onclick=()=>{
+      const c=filtered[+el.dataset.i];
+      state.bigArea=(AREA_INFO[c.area]||{}).bigArea||state.bigArea;
+      state.area=c.area;
+      if(!state.weeks.includes(c.week)) state.weeks.push(c.week);
+      state.view='matrix';
+      pendingScroll={week:c.week,slot:c.start};
+      commit();
+      setTimeout(()=>{
+        const cell=document.querySelector(`#matrix .cell[data-w="${c.week}"][data-s="${c.start}"]`);
+        if(cell) openDrawer(c.area,c.week,c.start,cell);
+      },320);
+    };
+  });
+}
+
+function renderConflictCount(){
+  if(!conflictCache) conflictCache=buildConflicts();
+  $('cfCount').textContent=conflictCache.length?`(${conflictCache.length})`:'';
+}
+
+/* ================= 提交 & 初始化 ================= */
+function commit(){
+  saveState();
+  renderBigChips();
+  renderAreaSelect();
+  renderPersonChips();
+  renderWeekChips();
+  renderTimeSelects();
+  renderLayerToggles();
+  document.querySelectorAll('.vtab').forEach(t=>t.classList.toggle('on',t.dataset.view===state.view));
+  document.querySelectorAll('#levelChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.level===state.level));
+  $('viewMatrix').classList.toggle('hidden',state.view!=='matrix');
+  $('viewConflict').classList.toggle('hidden',state.view!=='conflict');
+  if(state.view==='matrix'){ renderMatrix(); renderConflictCount(); }
+  else { renderConflictView(); }
+  document.body.classList.toggle('light-mode',state.theme==='light');
+  $('themeBtn').textContent=state.theme==='light'?'☀️':'🌙';
+}
+
+$('areaSearch').addEventListener('input',()=>renderAreaSelect());
+$('areaSelect').addEventListener('change',e=>{ if(e.target.value){ state.area=e.target.value; commit(); }});
+$('threshold').addEventListener('input',e=>{
+  state.threshold=+e.target.value;
+  $('thresholdVal').textContent=state.threshold+'%';
+  saveState(); renderMatrix();
+});
+$('onlyConflict').onclick=()=>{ state.onlyConflict=!state.onlyConflict; commit(); };
+$('personAll').onclick=()=>{ state.persons=OC_KEYS.slice(); commit(); };
+$('slotStart').addEventListener('change',e=>{
+  state.slotStart=+e.target.value;
+  if(state.slotStart>state.slotEnd) state.slotEnd=state.slotStart;
+  commit();
+});
+$('slotEnd').addEventListener('change',e=>{
+  state.slotEnd=+e.target.value;
+  if(state.slotEnd<state.slotStart) state.slotStart=state.slotEnd;
+  commit();
+});
+document.querySelectorAll('#layerToggles [data-layer]').forEach(btn=>{
+  btn.onclick=()=>{
+    const k=btn.dataset.layer;
+    state.layers[k]=!state.layers[k];
+    if(!state.layers.fixed&&!state.layers.mandatory&&!state.layers.random) state.layers[k]=true;
+    commit();
+  };
+});
+document.querySelectorAll('.vtab').forEach(t=>{
+  t.onclick=()=>{ state.view=t.dataset.view; commit(); };
+});
+document.querySelectorAll('#levelChips .chip').forEach(c=>{
+  c.onclick=()=>{ state.level=c.dataset.level; commit(); };
+});
+$('themeBtn').onclick=()=>{
+  state.theme=state.theme==='light'?'dark':'light';
+  saveState();
+  document.body.classList.toggle('light-mode',state.theme==='light');
+  $('themeBtn').textContent=state.theme==='light'?'☀️':'🌙';
+};
+$('drClose').onclick=closeDrawer;
+$('backdrop').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer(); });
+window.addEventListener('resize',hideTooltip);
+
+if(WARN.length) console.warn('[数据校验]',WARN);
+
+(function fillMissing(){
+  const empty=OC_PACK.empty||[];
+  const el=document.getElementById('missingNote');
+  if(!el) return;
+  if(!empty.length){ el.textContent=''; return; }
+  el.className='warn';
+  el.innerHTML=`⚠ 另有 ${empty.length} 位 OC 的 ocData 数据包为空（未配置日程），暂不参与推演：${esc(empty.join('、'))}`;
+})();
+
+commit();
+</script>
+</body>
+</html>
