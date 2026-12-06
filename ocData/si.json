@@ -1,7 +1,790 @@
 {
   "name": "肆",
   "avatar": "./images/avatar/si.PNG",
-  "baseSchedule": [],
-  "locationRandomActions": {},
-  "randomEvents": []
+  "baseSchedule": [
+    {
+      "week": [
+        0
+      ],
+      "schedule": [
+        {
+          "timeRange": "00:00-02:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        },
+        {
+          "timeRange": "02:00-11:30",
+          "area": "肆的家",
+          "type": "sleep",
+          "action": "睡觉中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "肆的家",
+          "type": "eat",
+          "action": "吃午饭"
+        },
+        {
+          "timeRange": "12:30-14:00",
+          "area": "肆的家",
+          "type": "study",
+          "action": "学习中"
+        },
+        {
+          "timeRange": "14:00-16:30",
+          "area": "福源堂",
+          "type": "rest",
+          "action": "理疗中"
+        },
+        {
+          "timeRange": "16:30-17:30",
+          "area": "肆的家",
+          "type": "eat",
+          "action": "吃晚饭"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    },
+    {
+      "week": [
+        1
+      ],
+      "schedule": [
+        {
+          "timeRange": "06:30-07:00",
+          "area": "肆的家",
+          "type": "breakfast",
+          "action": "吃早饭"
+        },
+        {
+          "timeRange": "07:00-11:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃午餐"
+        },
+        {
+          "timeRange": "12:30-16:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "17:00-17:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃晚餐"
+        },
+        {
+          "timeRange": "17:30-18:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "晚课中"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    },
+    {
+      "week": [
+        2
+      ],
+      "schedule": [
+        {
+          "timeRange": "06:30-07:00",
+          "area": "肆的家",
+          "type": "breakfast",
+          "action": "吃早饭"
+        },
+        {
+          "timeRange": "07:00-11:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃午餐"
+        },
+        {
+          "timeRange": "12:30-16:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "17:00-17:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃晚餐"
+        },
+        {
+          "timeRange": "17:30-18:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "晚课中"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    },
+    {
+      "week": [
+        3
+      ],
+      "schedule": [
+        {
+          "timeRange": "06:30-07:00",
+          "area": "肆的家",
+          "type": "breakfast",
+          "action": "吃早饭"
+        },
+        {
+          "timeRange": "07:00-11:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃午餐"
+        },
+        {
+          "timeRange": "12:30-16:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "17:00-17:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃晚餐"
+        },
+        {
+          "timeRange": "17:30-18:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "晚课中"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    },
+    {
+      "week": [
+        4
+      ],
+      "schedule": [
+        {
+          "timeRange": "06:30-07:00",
+          "area": "肆的家",
+          "type": "breakfast",
+          "action": "吃早饭"
+        },
+        {
+          "timeRange": "07:00-11:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃午餐"
+        },
+        {
+          "timeRange": "12:30-16:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "17:00-17:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃晚餐"
+        },
+        {
+          "timeRange": "17:30-18:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "晚课中"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    },
+    {
+      "week": [
+        5
+      ],
+      "schedule": [
+        {
+          "timeRange": "06:30-07:00",
+          "area": "肆的家",
+          "type": "breakfast",
+          "action": "吃早饭"
+        },
+        {
+          "timeRange": "07:00-11:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃午餐"
+        },
+        {
+          "timeRange": "12:30-16:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "上课中"
+        },
+        {
+          "timeRange": "16:30-17:00",
+          "area": "福源堂",
+          "type": "deliver",
+          "action": "送餐中"
+        },
+        {
+          "timeRange": "17:00-17:30",
+          "area": "LF一中",
+          "type": "eat",
+          "action": "吃晚餐"
+        },
+        {
+          "timeRange": "17:30-18:30",
+          "area": "LF一中",
+          "type": "study",
+          "action": "晚课中"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    },
+    {
+      "week": [
+        6
+      ],
+      "schedule": [
+        {
+          "timeRange": "00:00-02:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        },
+        {
+          "timeRange": "02:00-11:30",
+          "area": "肆的家",
+          "type": "sleep",
+          "action": "睡觉中"
+        },
+        {
+          "timeRange": "11:30-12:30",
+          "area": "肆的家",
+          "type": "eat",
+          "action": "吃午饭"
+        },
+        {
+          "timeRange": "12:30-14:00",
+          "area": "肆的家",
+          "type": "study",
+          "action": "学习中"
+        },
+        {
+          "timeRange": "14:00-15:00",
+          "area": "旧港集市",
+          "type": "work",
+          "action": "酒水订购"
+        },
+        {
+          "timeRange": "15:00-15:30",
+          "area": "九木酒屋",
+          "type": "diliver",
+          "action": "送货中"
+        },
+        {
+          "timeRange": "15:30-16:30",
+          "area": "九木酒屋",
+          "type": "study",
+          "action": "学习中"
+        },
+        {
+          "timeRange": "16:30-17:00",
+          "area": "福源堂",
+          "type": "deliver",
+          "action": "送餐中"
+        },
+        {
+          "timeRange": "17:00-17:30",
+          "area": "肆的家",
+          "type": "eat",
+          "action": "吃晚饭"
+        },
+        {
+          "timeRange": "20:00-24:00",
+          "area": "九木酒屋",
+          "type": "work",
+          "action": "打工中"
+        }
+      ]
+    }
+  ],
+  "randomEvents": [
+    {
+      "week": [
+        0,
+        6
+      ],
+      "timeRange": "17:30-20:00",
+      "probability": 20,
+      "area": "八爪胡同",
+      "type": "rest",
+      "action": "休息中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        0,
+        6
+      ],
+      "timeRange": "17:30-20:00",
+      "probability": 25,
+      "area": "市民公园",
+      "type": "sport",
+      "action": "运动中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        0,
+        6
+      ],
+      "timeRange": "17:30-20:00",
+      "probability": 25,
+      "area": "渔场",
+      "type": "work",
+      "action": "打工中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        0,
+        6
+      ],
+      "timeRange": "17:30-20:00",
+      "probability": 30,
+      "area": "CULF/LF大学城",
+      "type": "sport",
+      "action": "健身中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "timeRange": "00:00-06:30",
+      "probability": 70,
+      "area": "肆的家",
+      "type": "sleep",
+      "action": "睡眠中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "timeRange": "00:00-06:30",
+      "probability": 30,
+      "area": "九木酒屋",
+      "type": "sleep",
+      "action": "睡眠中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "timeRange": "16:30-17:00",
+      "probability": 25,
+      "area": "小林的算命摊",
+      "type": "deliver",
+      "action": "送餐中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "timeRange": "16:30-17:00",
+      "probability": 25,
+      "area": "Wesley的家",
+      "type": "deliver",
+      "action": "送餐中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "timeRange": "16:30-17:00",
+      "probability": 20,
+      "area": "八爪胡同",
+      "type": "rest",
+      "action": "休息中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "timeRange": "16:30-17:00",
+      "probability": 30,
+      "area": "LF一中",
+      "type": "rest",
+      "action": "休息中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "timeRange": "18:30-20:00",
+      "probability": 30,
+      "area": "LF一中",
+      "type": "selfstudy",
+      "action": "晚自习中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "timeRange": "18:30-20:00",
+      "probability": 40,
+      "area": "九木酒屋",
+      "type": "prepare",
+      "action": "帮忙备餐中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "timeRange": "18:30-20:00",
+      "probability": 30,
+      "area": "肆的家",
+      "type": "rest",
+      "action": "休息中",
+      "isMandatory": true
+    },
+    {
+      "week": [
+        0
+      ],
+      "timeRange": "20:00-21:30",
+      "probability": 25,
+      "area": "地下拳场",
+      "type": "rest",
+      "action": "🥊 “都会好的。”",
+      "tip": "✨ 肆永远无法忘记废弃工厂的铁锈味...",
+      "persist": true
+    },
+    {
+      "week": [
+        3
+      ],
+      "timeRange": "21:00-22:00",
+      "probability": 25,
+      "area": "Adriana的房车",
+      "type": "deliver",
+      "action": "🛵 嘟嘟",
+      "tip": "✨ 肆骑着电动车去送餐了！",
+      "persist": true
+    },
+    {
+      "week": [
+        4,
+        5
+      ],
+      "timeRange": "20:00-21:00",
+      "probability": 20,
+      "area": "猎人小屋",
+      "type": "deliver",
+      "action": "🔮 这也是工作吗？",
+      "tip": "✨ 肆在猎人小屋来取货啦",
+      "persist": true
+    },
+    {
+      "week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "timeRange": "13:00-14:00",
+      "probability": 15,
+      "area": "LF一中",
+      "type": "activity",
+      "action": "🏀 篮球赛",
+      "tip": "✨ 肆今天是班级的得分后卫！",
+      "persist": true
+    }
+  ],
+  "locationRandomActions": {
+    "Adriana的房车": {
+      "deliver": [
+        "🛵 嘟嘟，九木送餐———",
+        "垃圾有吗？我顺手...哦好，那我先走了！"
+      ]
+    },
+    "CULF/LF大学城": {
+      "sport": [
+        "老板给的健身卡真的能用吗...",
+        "1...2...3...",
+        "啊？最近总有人混进来健身？哈、哈哈...真是什么人都有啊！我我是CULF的...那个...你看！健身卡在这儿呢！（汗",
+        "我去..这设备比拳场的破铁好多了"
+      ]
+    },
+    "LF一中": {
+      "activity": [
+        "脚给我踩烂了！老七——（被捂嘴）",
+        "...女生好多...没在看我吧？",
+        "7班这球打得真脏...",
+        "靠你了！要中啊！",
+        "三分！！"
+      ],
+      "eat": [
+        "炒黄瓜片...",
+        "额啊...明天还是回家吃吧...",
+        "土豆炖鸡...中午食堂不也是土豆炖鸡吗——"
+      ],
+      "rest": [
+        "没消息...今天可以早点吃饭了。",
+        "英语晚课...太好了。"
+      ],
+      "selfstudy": [
+        "先睡一觉...",
+        "数学作业..算了就先写了吧。",
+        "啊？老师找我吗...？完了完了完了...",
+        "...手好疼。"
+      ],
+      "study": [
+        "奇变偶不变，符号看象限",
+        "寄蜉蝣于天地，渺沧海之一粟",
+        "挟飞仙以遨游，抱明月而长终",
+        "导数...不会啊！不管了先用韦达定理...",
+        "咳咳！老七！班主任来了！"
+      ]
+    },
+    "Wesley的家": {
+      "deliver": [
+        "（放在门口）（按门铃）",
+        "您好，是九木酒屋的外卖...啊，是烤翅和墨鱼汁意面...那应该是您孙子点的，您问问？",
+        "变态辣煮锅...谁点的餐呢？",
+        "“一共两份...好，这份给您放楼下小卖部。”"
+      ]
+    },
+    "九木酒屋": {
+      "diliver": [
+        "老板，渔场新进的货到了，放鱼缸里先养着？",
+        "工钱上次结过了，下个月一起给吧。",
+        "手好酸啊...",
+        "空救瓶我去送就行。"
+      ],
+      "prepare": [
+        "老板？我到了！",
+        "刮鱼鳞？好的。",
+        "新酒？额，其实我尝不太出来好不好喝......好喝好喝...没，没敷衍...",
+        "哦...好，那我先写会儿作业。需要去楼上吗？"
+      ],
+      "sleep": [
+        "睡阁楼中...",
+        "今天不想折腾了💤...姥姥姥爷都在家应该没事儿..."
+      ],
+      "study": [
+        "二楼这灯是不是该换了。",
+        "哎！我书包呢？",
+        "（咚咚咚切菜中...)这题...余弦定理吗？",
+        "老板有事儿你叫我！",
+        "政治...没留其他作业了吧。"
+      ],
+      "work": [
+        "晚上好，想吃点什么？",
+        "2号桌，三份牛舌。一盘上汤豆苗。",
+        "老板？味增汤快卖完了。",
+        "喝点儿什么？啤酒？乌龙茶...？",
+        "一份拌菜，不加葱不加香菜，辣椒少放...还有什么忌口吗？",
+        "好，吧台我收。"
+      ]
+    },
+    "八爪胡同": {
+      "rest": [
+        "买点什么带回去呢...？",
+        "老七要的雪糕..还有什么来着？"
+      ]
+    },
+    "地下拳场": {
+      "rest": [
+        "“都会好的。”",
+        "...会怀念吗？说什么都想不起来是假的，不过也没必要一直活在回忆里，对吗？",
+        "青春...真恶心啊。"
+      ]
+    },
+    "小林的算命摊": {
+      "deliver": [
+        "“林叔？这是今天的晚饭...额，好像有里脊和醋溜白菜。”",
+        "“嗯对，马上回学校，晚上有个数学周考。”",
+        "“好，那晚上见，林叔。”"
+      ]
+    },
+    "市民公园": {
+      "sport": [
+        "老七人呢？球在他手里呢！",
+        "要不要去买瓶迈动？",
+        "就是现在！出手！🏀",
+        "哥们儿！帮忙捡个球！.......啊对不起！谢谢你...（我靠老七刚我没看出来那人是女的！"
+      ]
+    },
+    "旧港集市": {
+      "work": [
+        "九木酒屋的货，有订单。",
+        "渡边叔，渔场最近还有活儿嘛？",
+        "能便宜点儿吗？哦哦没事没事那算了...",
+        "...吃根火腿肠儿？"
+      ]
+    },
+    "渔场": {
+      "work": [
+        "老板好！有什么活儿？能日结吗？",
+        "（被鱼尾巴打到脸）",
+        "捞垃圾中...",
+        "“钓场往左拐！这边儿是养殖池！不能钓鱼！”"
+      ]
+    },
+    "猎人小屋": {
+      "deliver": [
+        "福源堂的货...酒屋的...哎？老板订这玩意儿干什么？煲汤吗？",
+        "您好...?...有人吗？来取货...（小声）"
+      ]
+    },
+    "福源堂": {
+      "deliver": [
+        "Sasa？Marcel先生？有人在吗？",
+        "哈喽？老板让我来送饭。",
+        "好像有鱼？我有看到老板在煎黄花鱼。"
+      ],
+      "rest": [
+        "先生，我姥儿的降压药还得再开两盒。",
+        "我这手还得针灸多久？",
+        "“好嘞，下次我跟老板说，给您留半只斩鸡。”",
+        "“这是打篮球扭的...嗯，没再去打过拳了。不打了。”"
+      ]
+    },
+    "肆的家": {
+      "breakfast": [
+        "烫烫烫烫！",
+        "姥儿——饿——哎？人又上哪溜达去了？",
+        "咔吱咔吱（吃胡萝卜）",
+        "豆腐脑要加韭菜花。"
+      ],
+      "eat": [
+        "姥———今天吃啥———",
+        "剩饭还能再吃两顿。",
+        "好吃的粥！",
+        "我带回来点儿菜，姥爷———吃饭了———"
+      ],
+      "rest": [
+        "我回来了！",
+        "“嗯，等会儿去鱼姐那儿。",
+        "“姥姥...鱼姐真不爱吃水果...好，我拎着...”",
+        "姥爷！手机响了！手——机——响——了——",
+        "降压药我前几天开了！在这儿呢！"
+      ],
+      "sleep": [
+        "💤...",
+        "好困...",
+        "呼噜声好吵..."
+      ],
+      "study": [
+        "错题本放学校了？（掏掏掏）",
+        "完形填空怎么这么难！",
+        "还要写罚写作业...",
+        "语文怎么留了一整套卷子"
+      ]
+    }
+  }
 }
