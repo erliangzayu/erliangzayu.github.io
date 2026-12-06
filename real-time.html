@@ -1579,17 +1579,29 @@
     const name = currentSmallArea;
     if (!name) return;
     const now = getRealTime();
-    const st = placeStatus(name, now);
     const wx = weatherNow();
+    const meta = WX.places && WX.places[name];
     let box = document.getElementById('wxAreaBox');
+
+    // 私宅：整块不显示（没有营业时间，也不需要“街上人流”）
+    if (meta && meta.type === '私宅') {
+      if (box) box.remove();
+      return;
+    }
+
+    const st = placeStatus(name, now);
     if (!box) {
       box = document.createElement('div');
       box.id = 'wxAreaBox';
       box.className = 'wx-area-box';
       side.appendChild(box);
     }
+    // 公共空间（公园/码头/学校这类）没有“营业”概念，只保留人流与天气
+    const bizRow = (meta && meta.type === '公共')
+      ? ''
+      : `<div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊 · ' + st.reason}</b></div>`;
     box.innerHTML = `
-      <div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊 · ' + st.reason}</b></div>
+      ${bizRow}
       <div class="wx-area-row"><span>街上人流</span><b>${st.crowd === 0 ? '空无一人' : '另有 ' + st.crowd + ' 个陌生人'}</b></div>
       <div class="wx-area-row"><span>天气</span><b>${wx ? wx.icon + ' ' + wx.name : '—'}</b></div>
     `;
