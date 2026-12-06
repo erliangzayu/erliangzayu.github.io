@@ -1,0 +1,389 @@
+{
+  "福源堂": {
+    "type": "营业",
+    "hours": [
+      "08:00-17:30"
+    ],
+    "closedDays": [
+      3
+    ],
+    "closedWeather": [
+      "台风天",
+      "暴风雪",
+      "龙卷风",
+      "沙尘暴"
+    ],
+    "ownerLocked": true
+  },
+  "九木酒屋": {
+    "type": "营业",
+    "hours": [
+      "20:00-03:00"
+    ],
+    "closedDays": [],
+    "closedWeather": [
+      "龙卷风",
+      "沙尘暴",
+      "台风天"
+    ],
+    "ownerLocked": true
+  },
+  "摸鱼网咖": {
+    "type": "营业",
+    "hours": [
+      "10:00-22:00"
+    ],
+    "closedDays": [],
+    "closedWeather": [
+      "台风天",
+      "龙卷风",
+      "沙尘暴"
+    ],
+    "ownerLocked": false
+  },
+  "LF一中": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [
+      0,
+      6
+    ],
+    "closedWeather": [
+      "台风天",
+      "暴风雪",
+      "龙卷风",
+      "沙尘暴"
+    ],
+    "ownerLocked": false
+  },
+  "肆的家": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "艺术街区": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "Valmont Plaza 购物中心": {
+    "type": "营业",
+    "hours": [
+      "10:00-22:00"
+    ],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "白日 Livehouse": {
+    "type": "营业",
+    "hours": [
+      "20:00-07:00"
+    ],
+    "closedDays": [
+      1
+    ],
+    "closedWeather": [
+      "台风天",
+      "龙卷风",
+      "沙尘暴"
+    ],
+    "ownerLocked": false
+  },
+  "警署": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "旧港码头": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "旧港集市": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [
+      "台风天",
+      "龙卷风"
+    ],
+    "ownerLocked": false
+  },
+  "小林的算命摊": {
+    "type": "营业",
+    "hours": [
+      "06:00-08:00",
+      "10:30-14:00",
+      "16:30-18:30"
+    ],
+    "closedDays": [
+      2
+    ],
+    "closedWeather": [
+      "龙卷风",
+      "台风天",
+      "暴风雪",
+      "沙尘暴",
+      "冰雹",
+      "暴雨",
+      "大雪"
+    ],
+    "ownerLocked": true
+  },
+  "八爪胡同": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "真辉的公寓": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "小林的阁楼": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "融大附中": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [
+      "台风天",
+      "暴风雪",
+      "龙卷风",
+      "沙尘暴"
+    ],
+    "ownerLocked": false
+  },
+  "市民公园": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "晴南的家": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "6-11便利店": {
+    "type": "营业",
+    "hours": [
+      "00:00-23:59"
+    ],
+    "closedDays": [],
+    "closedWeather": [
+      "龙卷风"
+    ],
+    "ownerLocked": false
+  },
+  "幻日乐队排练室": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "Wesley的家": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "奶奶的杂货铺": {
+    "type": "营业",
+    "hours": [
+      "07:00-23:00"
+    ],
+    "closedDays": [],
+    "closedWeather": [
+      "台风天",
+      "暴风雪",
+      "龙卷风",
+      "沙尘暴",
+      "冰雹",
+      "暴雨"
+    ],
+    "ownerLocked": false
+  },
+  "雾港仓库": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "Berlon家老宅": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "渔场": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [
+      2,
+      3
+    ],
+    "closedWeather": [
+      "龙卷风",
+      "台风天",
+      "暴风雪",
+      "沙尘暴",
+      "暴雨"
+    ],
+    "ownerLocked": false
+  },
+  "地下拳场": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "能乐町": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "悠真的出租屋": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "Olivia的出租屋": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "深蓝海岸": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "Adriana的房车": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "水怪出没区": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "Felix的住所": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "猎人小屋": {
+    "type": "营业",
+    "hours": [
+      "00:00-23:59"
+    ],
+    "closedDays": [
+      1,
+      2,
+      3
+    ],
+    "closedWeather": [
+      "台风天",
+      "暴风雪",
+      "沙尘暴",
+      "龙卷风",
+      "暴雨",
+      "冰雹",
+      "大雪"
+    ],
+    "ownerLocked": true
+  },
+  "Valmont's 会员商店": {
+    "type": "营业",
+    "hours": [
+      "10:00-22:00"
+    ],
+    "closedDays": [],
+    "closedWeather": [
+      "台风天",
+      "暴风雪",
+      "沙尘暴",
+      "龙卷风",
+      "冰雹"
+    ],
+    "ownerLocked": true
+  },
+  "CULF/LF大学城": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "凌的单人公寓": {
+    "type": "私宅",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  },
+  "在地铁上": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [
+      "龙卷风",
+      "台风天",
+      "暴风雪"
+    ],
+    "ownerLocked": false
+  },
+  "魔鬼鱼号": {
+    "type": "公共",
+    "hours": [],
+    "closedDays": [],
+    "closedWeather": [],
+    "ownerLocked": false
+  }
+}
