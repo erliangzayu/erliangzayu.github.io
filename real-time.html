@@ -1599,7 +1599,7 @@
     // 公共空间（公园/码头/学校这类）没有“营业”概念，只保留人流与天气
     const bizRow = (meta && meta.type === '公共')
       ? ''
-      : `<div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊 · ' + st.reason}</b></div>`;
+      : `<div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊'}</b></div>`;
     box.innerHTML = `
       ${bizRow}
       <div class="wx-area-row"><span>街上人流</span><b>${st.crowd === 0 ? '空无一人' : '另有 ' + st.crowd + ' 个陌生人'}</b></div>
