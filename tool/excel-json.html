@@ -974,5 +974,510 @@
             updateStructure();
         };
     </script>
+
+    <!-- ===== 分段视图 + 天气规则 ===== -->
+    <script>
+/* ============================================================
+   excel-json 升级补丁 v1
+   ① 全天日程：表格视图 / 分段视图 双视图（同一份数据）
+   ② 新增「7. 天气规则」页：极端天气改行程 + 天气调随机事件
+   ③ 生成的 JSON 带 weatherPlan，导入时反向识别
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const WXSTATE = {
+    fixed: [],
+    random: [],
+    prefs: { loves: [], hates: [] }
+  };
+  window.WXSTATE = WXSTATE;
+
+  const TYPES = ['work', 'rest', 'sleep', 'eat', 'buy', 'deliver', 'prepare', 'walk', 'game', 'study'];
+  const DAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const ALL_WEATHER = ['晴朗', '多云', '阴', '小雨', '大雨', '暴雨', '降温', '小雪', '大雪', '冰雹', '龙卷风', '沙尘暴', '台风天', '暴风雪'];
+  const EXTREMES = ['龙卷风', '沙尘暴', '台风天', '暴风雪'];
+
+  /* ---------------- 时间选项 ---------------- */
+  function timeOptions(sel) {
+    const out = [];
+    for (let m = 0; m <= 1440; m += 30) {
+      const v = m === 1440 ? '24:00' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      out.push(`<option value="${v}" ${v === sel ? 'selected' : ''}>${v}</option>`);
+    }
+    return out.join('');
+  }
+
+  function splitRange(tr) {
+    const [a, b] = String(tr || '00:00-24:00').split('-');
+    return [a || '00:00', b || '24:00'];
+  }
+
+  /* ---------------- 建 DOM：tab 按钮 + 内容 ---------------- */
+  function buildTabs() {
+    const tabBar = document.querySelector('.tab-btn-active')?.parentElement || document.querySelector('[id^="tab-m1"]')?.parentElement;
+    if (!tabBar || document.getElementById('tab-m7')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'tab-m7';
+    btn.className = 'px-4 py-2.5 hover:text-blue-600 transition-all flex items-center gap-1.5';
+    btn.innerHTML = '7. 天气规则 <span id="m7-badge" class="bg-sky-500 text-white font-mono rounded-full px-1.5 text-[10px] scale-90 hidden">0</span>';
+    btn.onclick = () => switchTab('m7');
+    tabBar.appendChild(btn);
+
+    const content = document.createElement('div');
+    content.id = 'content-m7';
+    content.className = 'tab-content hidden space-y-4';
+    content.innerHTML = `
+      <div class="bg-sky-50 border border-sky-200 rounded-xl px-4 py-3 text-xs text-slate-600 leading-relaxed">
+        <b class="text-sky-700">这一页只写“天气会改什么”</b>，不写基础日程。<br>
+        上面一块是「极端天气 / 特定天气 → 必到行程被改写」，优先级高于全天日程表；<br>
+        下面一块是「天气 → 随机事件被加权 / 封杀 / 整组取消 / 新增」。
+        天气留空 = 任意天气；勾「任意极端天气」= 只在那四种极端天气里生效。
+      </div>
+      <div id="wx-fixed-root" class="space-y-3"></div>
+      <div class="flex gap-2">
+        <button onclick="WXF_add()" class="text-xs px-3 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-700">＋ 新增行程改写</button>
+      </div>
+
+      <div class="border-t pt-4 mt-2">
+        <div class="text-xs font-semibold text-slate-700 mb-2">随机事件影响</div>
+        <div id="wx-random-root" class="space-y-3"></div>
+        <button onclick="WXR_add()" class="mt-3 text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">＋ 新增随机影响</button>
+      </div>
+    `;
+    document.getElementById('content-m2').parentElement.appendChild(content);
+  }
+
+  /* ---------------- 视图切换按钮 ---------------- */
+  function buildViewToggle() {
+    const m2 = document.getElementById('content-m2');
+    if (!m2 || document.getElementById('viewToggleBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'viewToggleBar';
+    bar.className = 'flex items-center gap-2 px-3 py-2 bg-slate-100 border-b text-xs';
+    bar.innerHTML = `
+      <span class="text-slate-500">填写方式</span>
+      <button id="btnViewTable" class="px-3 py-1 rounded-md bg-white border border-slate-300 text-slate-700">表格视图</button>
+      <button id="btnViewForm" class="px-3 py-1 rounded-md bg-white border border-slate-300 text-slate-700">分段视图</button>
+      <span class="ml-auto text-slate-400" id="formDayWrap" style="display:none">
+        看哪一天
+        <select id="wxFormDay" class="border border-slate-300 rounded px-1.5 py-0.5 bg-white">${DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select>
+      </span>
+    `;
+    m2.insertBefore(bar, m2.firstChild);
+    document.getElementById('btnViewTable').onclick = () => showView('table');
+    document.getElementById('btnViewForm').onclick = () => showView('form');
+    document.getElementById('wxFormDay').onchange = () => renderFormView();
+
+    const tableWrap = document.createElement('div');
+    tableWrap.id = 'tableWrap';
+    tableWrap.className = 'flex-1 overflow-auto';
+    // 把所有既有表格移进 wrapper
+    const existing = Array.from(m2.children).filter(c => c.id !== 'viewToggleBar');
+    existing.forEach(c => tableWrap.appendChild(c));
+    m2.appendChild(tableWrap);
+
+    const formWrap = document.createElement('div');
+    formWrap.id = 'formWrap';
+    formWrap.className = 'hidden flex-1 overflow-auto p-3 space-y-2 bg-slate-50';
+    m2.appendChild(formWrap);
+
+    showView('table');
+  }
+
+  function showView(mode) {
+    const isForm = mode === 'form';
+    document.getElementById('tableWrap').classList.toggle('hidden', isForm);
+    document.getElementById('formWrap').classList.toggle('hidden', !isForm);
+    document.getElementById('formDayWrap').style.display = isForm ? '' : 'none';
+    document.getElementById('btnViewForm').className = 'px-3 py-1 rounded-md border ' + (isForm ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-300 text-slate-700');
+    document.getElementById('btnViewTable').className = 'px-3 py-1 rounded-md border ' + (!isForm ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-300 text-slate-700');
+    if (isForm) renderFormView();
+  }
+  window.showView = showView;
+
+  /* ---------------- 分段视图 ---------------- */
+  function ownerCell(day, idx) {
+    for (let k = idx; k >= 0; k--) {
+      const c = document.getElementById(`cell-${day}-${k}`);
+      if (c && c.style.display !== 'none') return c;
+    }
+    return null;
+  }
+
+  function renderFormView() {
+    const wrap = document.getElementById('formWrap');
+    if (!wrap) return;
+    const day = parseInt(document.getElementById('wxFormDay').value, 10) || 0;
+    const segs = [];
+    let cur = null;
+    for (let i = 0; i < TIME_SLOTS.length; i++) {
+      const cell = ownerCell(day, i);
+      if (!cell) continue;
+      const slot = TIME_SLOTS[i].replace('–', '-');
+      const area = cell.querySelector('.cell-area')?.value || '';
+      const type = cell.querySelector('.cell-type')?.value || '';
+      const action = cell.querySelector('.cell-action')?.value || '';
+      const mandatory = cell.querySelector('.cell-main-dropdown')?.value === 'mandatory';
+      const group = cell.querySelector('.cell-group-id')?.value || '1';
+      const sig = mandatory ? `M|${group}` : `F|${area}|${type}|${action}`;
+      if (cur && cur.sig === sig) {
+        cur.end = slot.split('-')[1];
+        if (!cur.cells.includes(cell)) cur.cells.push(cell);
+      } else {
+        cur = {
+          sig, cells: [cell],
+          start: slot.split('-')[0], end: slot.split('-')[1],
+          area, type, action, mandatory, group, empty: !area && !action
+        };
+        segs.push(cur);
+      }
+    }
+
+    if (!segs.length) {
+      wrap.innerHTML = `<div class="text-center text-xs text-slate-400 py-10">这一天还没有内容</div>`;
+      return;
+    }
+
+    wrap.innerHTML = segs.map((s, i) => {
+      if (s.mandatory) {
+        return `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">${s.start}-${s.end}</span>
+            <span class="text-[11px] text-amber-700 font-semibold">必然随机 · 组 ${s.group}</span>
+            <span class="text-[11px] text-slate-400 ml-auto">分支去「3. 必然随机事件库」填</span>
+          </div>
+        </div>`;
+      }
+      if (s.empty) {
+        return `<div class="bg-white/60 border border-dashed border-slate-300 rounded-xl p-3" data-seg="${i}">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${s.start}-${s.end}</span>
+            <input class="form-area flex-1 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="这段空着 · 填地点" list="location-list" value="">
+            <input class="form-type w-24 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="type" list="wx-type-list" value="">
+            <input class="form-action flex-[2] border border-slate-200 rounded px-2 py-1 text-xs" placeholder="在做的事" value="">
+          </div>
+        </div>`;
+      }
+      return `<div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm" data-seg="${i}">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="font-mono text-[11px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${s.start}-${s.end}</span>
+          <input class="form-area flex-1 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="地点" list="location-list" value="${escapeAttr(s.area)}">
+          <input class="form-type w-24 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="type" list="wx-type-list" value="${escapeAttr(s.type)}">
+        </div>
+        <input class="form-action w-full border border-slate-200 rounded px-2 py-1 text-xs" placeholder="在做的事" value="${escapeAttr(s.action)}">
+      </div>`;
+    }).join('') + `<datalist id="wx-type-list">${TYPES.map(t => `<option value="${t}">`).join('')}</datalist>`;
+
+    wrap.querySelectorAll('[data-seg]').forEach(box => {
+      const seg = segs[parseInt(box.dataset.seg, 10)];
+      if (!seg) return;
+      const bind = (sel, cls) => {
+        const input = box.querySelector(sel);
+        if (!input) return;
+        input.oninput = () => {
+          seg.cells.forEach(cell => {
+            const target = cell.querySelector(cls);
+            if (target) target.value = input.value;
+          });
+          updateStructure();
+        };
+      };
+      bind('.form-area', '.cell-area');
+      bind('.form-type', '.cell-type');
+      bind('.form-action', '.cell-action');
+    });
+  }
+  function escapeAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+  window.renderFormView = renderFormView;
+
+  /* ---------------- 天气规则：渲染 ---------------- */
+  function wxChips(idx, kind, selected, all) {
+    return all.map(n => {
+      const on = selected.includes(n);
+      return `<span onclick="WX_toggle('${kind}',${idx},'${n}')"
+        class="cursor-pointer select-none px-2 py-0.5 rounded-full border text-[11px] ${on ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-300'}">${n}</span>`;
+    }).join('');
+  }
+
+  function weekChips(idx, kind, selected) {
+    return DAYS.map((d, i) => {
+      const on = selected.includes(i);
+      return `<span onclick="WX_toggleWeek('${kind}',${idx},${i})"
+        class="cursor-pointer select-none w-6 text-center px-1 py-0.5 rounded border text-[11px] ${on ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-300'}">${d[1]}</span>`;
+    }).join('');
+  }
+
+  function renderFixed() {
+    const root = document.getElementById('wx-fixed-root');
+    if (!root) return;
+    if (!WXSTATE.fixed.length) {
+      root.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 bg-white border border-dashed rounded-xl">还没有规则。极端天气想让某人换地方，点下面按钮。</div>`;
+      return;
+    }
+    root.innerHTML = WXSTATE.fixed.map((r, i) => {
+      const [st, en] = splitRange(r.when.timeRange);
+      return `<div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-700">规则 ${i + 1}</span>
+          <span class="text-[11px] text-slate-400">${r.id || ''}</span>
+          <button onclick="WXF_del(${i})" class="ml-auto text-slate-300 hover:text-red-500 text-xs">删除</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">天气</span>
+          ${wxChips(i, 'fixed', r.when.weather, ALL_WEATHER)}
+          <span onclick="WX_toggle('fixed',${i},'$extreme')" class="cursor-pointer px-2 py-0.5 rounded-full border text-[11px] ${r.when.weather.includes('$extreme') ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-500 border-rose-300'}">任意极端天气</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">星期</span>
+          ${weekChips(i, 'fixed', r.when.week)}
+          <span class="text-[10px] text-slate-400">不选＝每天</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">时段</span>
+          <select onchange="WXF_set(${i},'t0',this.value)" class="border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white">${timeOptions(st)}</select>
+          <span class="text-slate-400 text-[11px]">→</span>
+          <select onchange="WXF_set(${i},'t1',this.value)" class="border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white">${timeOptions(en)}</select>
+          <span class="text-[11px] text-slate-400 ml-2">概率</span>
+          <input type="number" min="0" max="100" value="${r.chance}" oninput="WXF_set(${i},'chance',this.value)" class="w-16 border border-slate-200 rounded px-2 py-0.5 text-[11px]">
+          <span class="text-[11px] text-slate-400">%</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">动作</span>
+          <select onchange="WXF_set(${i},'mode',this.value)" class="border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white">
+            <option value="replace" ${r.mode === 'replace' ? 'selected' : ''}>替换为</option>
+            <option value="add" ${r.mode === 'add' ? 'selected' : ''}>仅填空（原日程有空档时）</option>
+          </select>
+          <input class="border border-slate-200 rounded px-2 py-0.5 text-[11px] w-40" placeholder="地点" list="location-list" value="${escapeAttr(r.area)}" oninput="WXF_set(${i},'area',this.value)">
+          <input class="border border-slate-200 rounded px-2 py-0.5 text-[11px] w-24" placeholder="type" list="wx-type-list-2" value="${escapeAttr(r.type)}" oninput="WXF_set(${i},'type',this.value)">
+        </div>
+        <textarea rows="2" class="w-full border border-slate-200 rounded px-2 py-1 text-[11px] leading-relaxed" placeholder="在做的事，一行一句。写多句就会随机显示其中一句" oninput="WXF_set(${i},'action',this.value)">${escapeAttr(r.action)}</textarea>
+        <input class="w-full border border-slate-100 rounded px-2 py-1 text-[11px] text-slate-500" placeholder="备注（只给自己看，不写进 JSON 也行）" value="${escapeAttr(r.note)}" oninput="WXF_set(${i},'note',this.value)">
+      </div>`;
+    }).join('') + `<datalist id="wx-type-list-2">${TYPES.map(t => `<option value="${t}">`).join('')}</datalist>`;
+  }
+
+  function renderRandom() {
+    const root = document.getElementById('wx-random-root');
+    if (!root) return;
+    if (!WXSTATE.random.length) {
+      root.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 bg-white border border-dashed rounded-xl">还没有规则。比如“下雨天 13 点更想待在店里”。</div>`;
+      return;
+    }
+    root.innerHTML = WXSTATE.random.map((r, i) => {
+      const [st, en] = splitRange(r.when.timeRange);
+      const modeOpts = [
+        ['boost', '加权（乘倍率）'],
+        ['ban', '封杀（权重归零）'],
+        ['cancelGroup', '整组取消（该时段不发生）'],
+        ['add', '新增一条事件']
+      ].map(([v, t]) => `<option value="${v}" ${r.mode === v ? 'selected' : ''}>${t}</option>`).join('');
+      return `<div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-700">随机影响 ${i + 1}</span>
+          <span class="text-[11px] text-slate-400">${r.id || ''}</span>
+          <button onclick="WXR_del(${i})" class="ml-auto text-slate-300 hover:text-red-500 text-xs">删除</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">天气</span>
+          ${wxChips(i, 'random', r.when.weather, ALL_WEATHER)}
+          <span onclick="WX_toggle('random',${i},'$extreme')" class="cursor-pointer px-2 py-0.5 rounded-full border text-[11px] ${r.when.weather.includes('$extreme') ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-500 border-rose-300'}">任意极端天气</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">星期</span>
+          ${weekChips(i, 'random', r.when.week)}
+          <span class="text-[11px] text-slate-400 ml-2">时段</span>
+          <select onchange="WXR_set(${i},'t0',this.value)" class="border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white">${timeOptions(st)}</select>
+          <span class="text-slate-400 text-[11px]">→</span>
+          <select onchange="WXR_set(${i},'t1',this.value)" class="border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white">${timeOptions(en)}</select>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">方式</span>
+          <select onchange="WXR_set(${i},'mode',this.value)" class="border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white">${modeOpts}</select>
+          <span class="text-[11px] text-slate-400">倍率</span>
+          <input type="number" step="0.1" min="0" value="${r.multiplier ?? 1.5}" oninput="WXR_set(${i},'multiplier',this.value)" class="w-16 border border-slate-200 rounded px-2 py-0.5 text-[11px]">
+          <span class="text-[11px] text-slate-400">权重</span>
+          <input type="number" min="0" value="${r.weight ?? 30}" oninput="WXR_set(${i},'weight',this.value)" class="w-16 border border-slate-200 rounded px-2 py-0.5 text-[11px]">
+          <span class="text-[10px] text-slate-400">（新增时用权重）</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 w-12">目标</span>
+          <input class="border border-slate-200 rounded px-2 py-0.5 text-[11px] w-40" placeholder="地点（留空＝该时段全部）" list="location-list" value="${escapeAttr(r.area)}" oninput="WXR_set(${i},'area',this.value)">
+          <input class="border border-slate-200 rounded px-2 py-0.5 text-[11px] w-24" placeholder="type（可空）" value="${escapeAttr(r.type)}" oninput="WXR_set(${i},'type',this.value)">
+        </div>
+        <textarea rows="2" class="w-full border border-slate-200 rounded px-2 py-1 text-[11px] leading-relaxed" placeholder="新增事件时填“在做的事”，一行一句，写多句会随机显示其中一句" oninput="WXR_set(${i},'action',this.value)">${escapeAttr(r.action)}</textarea>
+      </div>`;
+    }).join('');
+  }
+
+  function renderWeatherTab() {
+    renderFixed();
+    renderRandom();
+    const badge = document.getElementById('m7-badge');
+    if (badge) {
+      const n = WXSTATE.fixed.length + WXSTATE.random.length;
+      badge.textContent = n;
+      badge.classList.toggle('hidden', n === 0);
+    }
+    const el = document.getElementById('json-output');
+    if (el) updateStructure();
+  }
+
+  /* ---------------- 天气规则：事件 ---------------- */
+  function newFixed() {
+    return {
+      id: 'w' + Date.now().toString(36).slice(-4),
+      when: { weather: [], week: [], timeRange: '20:00-24:00' },
+      mode: 'replace', chance: 100, area: '', type: 'rest', action: '', note: ''
+    };
+  }
+  function newRandom() {
+    return {
+      id: 'r' + Date.now().toString(36).slice(-4),
+      when: { weather: [], week: [], timeRange: '14:00-15:00' },
+      mode: 'boost', multiplier: 1.5, weight: 30, area: '', type: '', action: '', note: ''
+    };
+  }
+
+  window.WXF_add = function () { WXSTATE.fixed.push(newFixed()); renderWeatherTab(); };
+  window.WXR_add = function () { WXSTATE.random.push(newRandom()); renderWeatherTab(); };
+  window.WXF_del = function (i) { WXSTATE.fixed.splice(i, 1); renderWeatherTab(); };
+  window.WXR_del = function (i) { WXSTATE.random.splice(i, 1); renderWeatherTab(); };
+
+  window.WXF_set = function (i, field, val) {
+    const r = WXSTATE.fixed[i]; if (!r) return;
+    if (field === 't0') { const [, e] = splitRange(r.when.timeRange); r.when.timeRange = `${val}-${e}`; }
+    else if (field === 't1') { const [s] = splitRange(r.when.timeRange); r.when.timeRange = `${s}-${val}`; }
+    else if (field === 'chance') r.chance = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+    else r[field] = val;
+    updateStructure();
+  };
+  window.WXR_set = function (i, field, val) {
+    const r = WXSTATE.random[i]; if (!r) return;
+    if (field === 't0') { const [, e] = splitRange(r.when.timeRange); r.when.timeRange = `${val}-${e}`; }
+    else if (field === 't1') { const [s] = splitRange(r.when.timeRange); r.when.timeRange = `${s}-${val}`; }
+    else if (field === 'multiplier') r.multiplier = parseFloat(val) || 1;
+    else if (field === 'weight') r.weight = parseInt(val, 10) || 0;
+    else r[field] = val;
+    updateStructure();
+  };
+
+  window.WX_toggle = function (kind, i, name) {
+    const list = kind === 'fixed' ? WXSTATE.fixed : WXSTATE.random;
+    const r = list[i]; if (!r) return;
+    const w = r.when.weather;
+    const at = w.indexOf(name);
+    if (at >= 0) w.splice(at, 1); else w.push(name);
+    renderWeatherTab();
+  };
+  window.WX_toggleWeek = function (kind, i, day) {
+    const list = kind === 'fixed' ? WXSTATE.fixed : WXSTATE.random;
+    const r = list[i]; if (!r) return;
+    const w = r.when.week;
+    const at = w.indexOf(day);
+    if (at >= 0) w.splice(at, 1); else w.push(day);
+    w.sort();
+    renderWeatherTab();
+  };
+
+  /* ---------------- 导出 / 导入 ---------------- */
+  function exportPlan() {
+    const clean = r => {
+      const o = { id: r.id, when: { weather: [...r.when.weather], week: [...r.when.week].sort(), timeRange: r.when.timeRange }, mode: r.mode };
+      if (r.mode === 'boost' || r.mode === 'add') { if (r.chance !== undefined && r.chance !== 100) o.chance = r.chance; }
+      if (r.mode === 'boost') o.multiplier = r.multiplier;
+      if (r.mode === 'add') o.weight = r.weight;
+      if (r.area) o.area = r.area;
+      if (r.type) o.type = r.type;
+      if (r.action) {
+        const lines = String(r.action).split('\n').map(x => x.trim()).filter(Boolean);
+        o.action = lines.length > 1 ? lines : (lines[0] || '');
+      }
+      if (r.note) o.note = r.note;
+      return o;
+    };
+    return {
+      note: '天气改写层。when.weather 里的 "$extreme" 表示任意极端天气。fixedRules 优先级高于 baseSchedule。',
+      preferences: WXSTATE.prefs,
+      fixedRules: WXSTATE.fixed.map(clean),
+      randomRules: WXSTATE.random.map(clean)
+    };
+  }
+  window.WX_export = exportPlan;
+
+  function importPlan(plan) {
+    WXSTATE.fixed = [];
+    WXSTATE.random = [];
+    WXSTATE.prefs = (plan && plan.preferences) || { loves: [], hates: [] };
+    const norm = r => ({
+      id: r.id || ('w' + Math.random().toString(36).slice(2, 6)),
+      when: {
+        weather: Array.isArray(r.when?.weather) ? r.when.weather.slice() : [],
+        week: Array.isArray(r.when?.week) ? r.when.week.slice() : [],
+        timeRange: r.when?.timeRange || '00:00-24:00'
+      },
+      mode: r.mode || 'replace',
+      chance: r.chance === undefined ? 100 : r.chance,
+      multiplier: r.multiplier === undefined ? 1.5 : r.multiplier,
+      weight: r.weight === undefined ? 30 : r.weight,
+      area: r.area || '', type: r.type || '', note: r.note || '',
+      action: Array.isArray(r.action) ? r.action.join('\n') : (r.action || '')
+    });
+    (plan?.fixedRules || []).forEach(r => WXSTATE.fixed.push(norm(r)));
+    (plan?.randomRules || []).forEach(r => WXSTATE.random.push(norm(r)));
+    renderWeatherTab();
+  }
+  window.WX_import = importPlan;
+
+  /* ---------------- 挂钩原函数 ---------------- */
+  function hook() {
+    buildTabs();
+    buildViewToggle();
+    renderWeatherTab();
+
+    const _gen = window.generateJSON;
+    window.generateJSON = function () {
+      const ret = _gen.apply(this, arguments);
+      try {
+        const out = document.getElementById('json-output');
+        const data = JSON.parse(out.textContent);
+        data.weatherPlan = exportPlan();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (e) { console.warn('[wx] 注入 weatherPlan 失败', e); }
+
+      return ret;
+    };
+
+    const _imp = window.importJSON;
+    window.importJSON = function (ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (file) {
+        const rd = new FileReader();
+        rd.onload = e => {
+          try {
+            let d = JSON.parse(e.target.result);
+            if (Array.isArray(d)) d = d[0];
+            importPlan(d.weatherPlan || null);
+          } catch (err) { console.warn('[wx] 读取 weatherPlan 失败', err); }
+        };
+        rd.readAsText(file);
+      }
+      return _imp.apply(this, arguments);
+    };
+
+    const _struct = window.updateStructure;
+    window.updateStructure = function () {
+      const ret = _struct.apply(this, arguments);
+      const formWrap = document.getElementById('formWrap');
+      if (formWrap && !formWrap.classList.contains('hidden')) renderFormView();
+      return ret;
+    };
+  }
+
+  if (document.readyState === 'complete') hook();
+  else window.addEventListener('load', hook);
+})();
+    </script>
 </body>
 </html>
