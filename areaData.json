@@ -8,7 +8,9 @@
     "isImportant": true,
     "isPermanent": true,
     "areaIntro": "白墙绿漆，挂号窗口贴着医保定点机构的标识。推门进去能闻到消毒水味，诊室的水草缸里养着金鱼。中西医结合是招牌，“结合”的是人类医学和某种更古老的生存智慧。——诊所的后门开在巷子深处，夜里常有黑影闪入，带着说不清来源的伤。",
-    "areaCode": "1_01"
+    "areaCode": "1_01",
+    "indoor": true,
+    "traffic": 2
   },
   {
     "bigArea": "1区·老城区",
@@ -19,7 +21,9 @@
     "isImportant": true,
     "isPermanent": true,
     "areaIntro": "九木酒屋没有菜单，进门先看黑板——尽力写好的粉笔字每天更新，内容是杂鱼凌晨去市场抢到的尖货。后厨备菜区摆满塑料筐，食客想吃什么可以自己点。酒柜靠墙，摆着本地产的烧酒、扶桑清酒、几瓶落灰的洋酒。大部分人来拧开瓶盖直接倒，调酒偶尔有人点——兑得潦草但不难喝。",
-    "areaCode": "1_02"
+    "areaCode": "1_02",
+    "indoor": true,
+    "traffic": 2
   },
   {
     "bigArea": "1区·老城区",
@@ -28,7 +32,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "网咖一楼是喧闹的竞技区，最响的青轴键盘伴着屏幕闪光永不入眠；二楼则更昏暗，隔间里有人躺着看动画，有人对着代码发呆到天亮。",
-    "areaCode": "1_03"
+    "areaCode": "1_03",
+    "indoor": true,
+    "traffic": 3
   },
   {
     "bigArea": "1区·老城区",
@@ -37,7 +43,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "灰砖砌成的老牌名校，校门上的铜字已经有些斑驳。走廊里贴着历年升学榜，玻璃柜里陈列着奥赛奖杯。",
-    "areaCode": "1_04"
+    "areaCode": "1_04",
+    "indoor": true,
+    "traffic": 4
   },
   {
     "bigArea": "1区·老城区",
@@ -46,7 +54,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "筒子楼三层的老房子，楼廊里充斥着腌菜缸的气味。十字锁芯门内是老旧到凹陷的木地板。扇形的黄色木柜是这栋楼的标配，肆的姥姥在沙发旁搓花生，姥爷守着大头电视机泡着脚看新闻。",
-    "areaCode": "1_05"
+    "areaCode": "1_05",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "2区·城市CBD",
@@ -55,16 +65,20 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "玻璃幕墙和红砖老厂房混搭的区域，墙上画着巨幅涂鸦。画廊、设计工作室、独立书店挤在一起，周末有露天市集，卖手作皮具和黑胶唱片。",
-    "areaCode": "2_06"
+    "areaCode": "2_06",
+    "indoor": false,
+    "traffic": 4
   },
   {
     "bigArea": "2区·城市CBD",
     "smallArea": "Valmont Plaza 购物中心",
     "owner": [],
-   "isImportant": false,
+    "isImportant": false,
     "isPermanent": true,
     "areaIntro": "LF最大的综合型商超，裸眼3D的外屏日夜不熄。从奢侈品到平价品牌一应俱全。中庭常年办展览，顶层有电影院和游戏厅。周末人潮涌动，手扶电梯上站满了拎着购物袋的游客。",
-    "areaCode": "2_07"
+    "areaCode": "2_07",
+    "indoor": true,
+    "traffic": 5
   },
   {
     "bigArea": "2区·城市CBD",
@@ -73,7 +87,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "藏在购物中心背面，入口只有一盏霓虹灯管写着“白日”。酒吧吧台占了半面墙，酒单是手写的，老板兼调酒师是个扶桑中年男人。场地不大，舞台离第一排观众只有两米。没演出的时候，灯光只开几盏，有人在角落写谱，有人窝在沙发里发呆到深夜。",
-    "areaCode": "2_08"
+    "areaCode": "2_08",
+    "indoor": true,
+    "traffic": 2
   },
   {
     "bigArea": "3区·旧港区",
@@ -82,7 +98,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "三层灰楼，大厅的警铃没有休息的时候。一楼接待大厅永远排着队——办身份证的、报失的、调解邻里纠纷的。二楼有着满墙的监控大屏，摄像头的设立还在紧锣密鼓地进行着。审讯室的隔音不好，隔壁的谈话声偶尔飘过来，却也听不真切。",
-    "areaCode": "3_09"
+    "areaCode": "3_09",
+    "indoor": true,
+    "traffic": 3
   },
   {
     "bigArea": "3区·旧港区",
@@ -91,16 +109,20 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "渔船和货轮并泊的地方，空气中是海水和柴油混合的气味。防波堤上的灯柱锈成褐色，夜里亮起昏黄的光。",
-    "areaCode": "3_10"
+    "areaCode": "3_10",
+    "indoor": false,
+    "traffic": 4
   },
   {
     "bigArea": "3区·旧港区",
     "smallArea": "旧港集市",
     "owner": [],
-   "isImportant": false,
+    "isImportant": false,
     "isPermanent": true,
     "areaIntro": "沿着码头展开的集市，天还没亮透就已经热闹起来。带着碎冰的摊位上摆着刚靠岸的鱼获，旁边的蔬菜摊码着剥开一半的玉米和成捆的小葱。",
-    "areaCode": "3_11"
+    "areaCode": "3_11",
+    "indoor": false,
+    "traffic": 5
   },
   {
     "bigArea": "3区·旧港区",
@@ -111,7 +133,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "支在巷口消防栓旁边，一面褪色的幡旗，一张折叠桌铺着粗布，签筒压着卦钱。小林就坐在那里，见人路过便笑着点点头，像等一位早该碰面的老友，若有所思的神情，总让路过的人忍不住停下脚步。",
-    "areaCode": "3_12"
+    "areaCode": "3_12",
+    "indoor": false,
+    "traffic": 1
   },
   {
     "bigArea": "3区·旧港区",
@@ -120,7 +144,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "旧港区最深的巷子，电线将两侧的唐楼紧紧绑在一起。霓虹招牌晃得人头晕，杂货、牙医、二手电器、法律咨询，招牌上的字混着华文和扶桑语，有的已经亮了十几年没灭过。巷子深处被夜宵摊和闲散人士占据，小心胃肠的同时手机钱包也要揣紧。",
-    "areaCode": "3_13"
+    "areaCode": "3_13",
+    "indoor": false,
+    "traffic": 5
   },
   {
     "bigArea": "3区·旧港区",
@@ -129,7 +155,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "政府的公租房，位于六层老楼的顶层。面积大，两室一厅，但没电梯。卧室窗户对着隔壁楼的墙，白天也要开灯。书架上层是刑侦手册，下层是漫画，中间塞着没拆封的戒烟贴。冰箱里常空，只有啤酒和过期的速食味噌汤。唯一像样的东西是上任租客留下的绿萝，垂到楼下邻居的晾衣架上了。",
-    "areaCode": "3_14"
+    "areaCode": "3_14",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "3区·旧港区",
@@ -138,7 +166,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "算命摊上方的老阁楼，顺着菜市场后门铁楼梯往上爬四层。斜顶，天窗正对床铺。一张床、一张桌、一把椅子，几乎没什么生活痕迹。",
-    "areaCode": "3_15"
+    "areaCode": "3_15",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "4区·新建居民区",
@@ -147,7 +177,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "校门是新的，石狮子旁挂着“融合教育实验校”的铜牌。教学楼窗户装着遮光帘，体育课的吼声从体育馆传出来，偶尔墙会震一下——但没人提这事。下课铃响，穿校服的学生涌向小卖部，和普通高中生没什么两样。只是其中某个低着头快步走的，可能正在用能力把可乐瓶里的汽水冰成沙冰。",
-    "areaCode": "4_16"
+    "areaCode": "4_16",
+    "indoor": true,
+    "traffic": 3
   },
   {
     "bigArea": "4区·新建居民区",
@@ -156,7 +188,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "新建居民区的中心公园，有慢跑道、儿童游乐区、一小片人工湖。傍晚常有老人在湖边打太极，年轻人戴着耳机慢跑。",
-    "areaCode": "4_17"
+    "areaCode": "4_17",
+    "indoor": false,
+    "traffic": 4
   },
   {
     "bigArea": "4区·新建居民区",
@@ -165,7 +199,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "老居民楼里的长租房，厨房窗口正对着楼下的公园。晴南和父亲住在这里，堆放着各种鱼竿，知名乐队周边和其他小玩意儿。墙上贴着她小时候画的画，已经泛黄了。",
-    "areaCode": "4_18"
+    "areaCode": "4_18",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "5区·高密度居民区",
@@ -174,7 +210,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "24小时营业的连锁便利店，门前的灯箱永远亮着，播音乐的门铃灵敏得恼人。货架间的过道很窄，摆满了便当、饭团、关东煮，鸡肉丸。",
-    "areaCode": "5_19"
+    "areaCode": "5_19",
+    "indoor": true,
+    "traffic": 4
   },
   {
     "bigArea": "5区·高密度居民区",
@@ -185,7 +223,9 @@
     "isImportant": true,
     "isPermanent": true,
     "areaIntro": "一栋有些老旧的自建房，隔街有着方便买酒的杂货铺。入门挂着个无人问津的打卡器，客厅做了挑空，二楼的发财树枯叶因此有时飘到一层。排练室被隔音棉包成黑色，贴演出海报的透明胶泛着光。",
-    "areaCode": "5_20"
+    "areaCode": "5_20",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "5区·高密度居民区",
@@ -194,16 +234,20 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "和奶奶一起住的房子，不大但很温暖。他的房间塞满了电子设备——旧电脑、显示屏、各种叫不上名字的机器。窗帘永远拉着，显示器蓝光照亮他的脸，像一个小型情报中心。",
-    "areaCode": "5_21"
+    "areaCode": "5_21",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "5区·高密度居民区",
     "smallArea": "奶奶的杂货铺",
-    "owner": [ ],
+    "owner": [],
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "临街的小卖部，门面窄得只够摆两个货架。放学时间最忙，小学生涌进来买五毛钱的辣条。奶奶算账慢，但从来不差钱，最近奶奶把看店的活儿交给了个年轻的生面孔。二楼木板嘎吱响，是乐队在排练，她习惯了，有时候跟着节奏哼两句。",
-    "areaCode": "5_22"
+    "areaCode": "5_22",
+    "indoor": true,
+    "traffic": 2
   },
   {
     "bigArea": "6区·生态居民区",
@@ -214,7 +258,9 @@
     "isImportant": true,
     "isPermanent": true,
     "areaIntro": "靠近码头的尽头，招牌写着“雾港钓具”，字迹被海风吹得斑驳。货架上摆着鱼竿和饵料，地下室入口藏在仓库最里面，推开货架才能看见楼梯。向下两层，墙壁是加厚的，有独立的新风和供电系统，像个从末日电影里搬出来的安全屋。竹本会的会议就在这儿开，桌上永远摆着外卖盒和没喝完的咖啡。",
-    "areaCode": "6_23"
+    "areaCode": "6_23",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "6区·生态居民区",
@@ -223,7 +269,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "湖泊旁的跃层小洋房。白色的外墙有些斑驳，不算大的院里有着几乎不使用的充气泳池，旁边停着Noo的旧自行车。客厅的沙发被猫挠出了线头，楼梯拐角堆着乐谱和漫画。",
-    "areaCode": "6_24"
+    "areaCode": "6_24",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "6区·生态居民区",
@@ -232,7 +280,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "淡水渔场，养着写鲤鱼与各类鲢。栈桥尽头有个铁皮小屋，晴南父亲在这里守着渔场，冬天生炉子，夏天开着门吹风。岸边的棚子里可以租钓竿、买鱼食，钓鱼体验票价低廉，大部分人就是来图个乐子。",
-    "areaCode": "6_25"
+    "areaCode": "6_25",
+    "indoor": false,
+    "traffic": 2
   },
   {
     "bigArea": "7区·城市边缘",
@@ -241,7 +291,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "藏在废弃钢铁厂的地下一层，入口要穿过生锈的传送带和野草丛。场地不大，中央是一个铁笼围起来的拳台，四周是水泥看台。灯光惨白，照得每个人脸色发青。最近似乎换了新老板，但空气里的铁锈味永远不会变。",
-    "areaCode": "7_27"
+    "areaCode": "7_27",
+    "indoor": true,
+    "traffic": 1
   },
   {
     "bigArea": "7区·城市边缘",
@@ -250,7 +302,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "沿着废弃铁轨延伸的一片街区，夜幕降临时霓虹灯牌才会亮起来。招牌上写着看不懂的店名，拉开的门帘里透出暧昧的红光。街头站着揽客的人，说话声音不大，但眼神直白。正经居民很少来这里，但凌晨时分，总有出租车停在这条街的巷口。",
-    "areaCode": "7_28"
+    "areaCode": "7_28",
+    "indoor": false,
+    "traffic": 1
   },
   {
     "bigArea": "7区·城市边缘",
@@ -259,7 +313,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "钢铁厂旁边旧公房的顶层，月租便宜得离谱。房间不大，但收拾得很干净。窗外的风景是废弃的冷却塔和烟囱，冬天暖气烧得烫手，夏天闷热得像蒸笼。",
-    "areaCode": "7_29"
+    "areaCode": "7_29",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "7区·城市边缘",
@@ -268,7 +324,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "能乐町边缘的一栋旧公房，隔壁总是源源不断传来些不堪入耳的杂音。她睡不着时会坐在窗边，看着那条街的灯光一盏一盏熄灭。",
-    "areaCode": "7_30"
+    "areaCode": "7_30",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "8区·海角",
@@ -277,7 +335,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "石灰岩悬崖环抱着的一片狭长海湾，海水蓝得像油画。沙滩要徒步才能到达，所以游客不多。沿着悬崖有徒步小径，走累了可以坐在松林里看海。冬天的海浪特别大，拍在礁石上溅起白色的水雾。",
-    "areaCode": "8_31"
+    "areaCode": "8_31",
+    "indoor": false,
+    "traffic": 1
   },
   {
     "bigArea": "8区·海角",
@@ -286,7 +346,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "停在离海岸不远的一条柏油路边，是和船舱风格差不多的老式房车。车里收拾得整洁，小床上的抱枕让这里比船长室多了几分温馨与俏皮。",
-    "areaCode": "8_32"
+    "areaCode": "8_32",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "9区·危险封闭区",
@@ -295,7 +357,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "禁区的水面永远笼罩着薄雾，偶尔有幽蓝的水团一闪而过。赏金猎人的快艇划破寂静，枪声惊起一群海鸟。岸边的礁石上刻着“禁止进入”，字迹被海风蚀得模糊。",
-    "areaCode": "9_33"
+    "areaCode": "9_33",
+    "indoor": false,
+    "traffic": 0
   },
   {
     "bigArea": "9区·危险封闭区",
@@ -306,7 +370,9 @@
     "isImportant": false,
     "isPermanent": true,
     "areaIntro": "九区边缘的豪华洋房，项目在水怪禁区划定后近乎烂尾。LF成为试验区后这里再次被开发，通了水电却也几乎没人敢住。但总有人不怕这个。",
-    "areaCode": "9_34"
+    "areaCode": "9_34",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "10区·自然保护区",
@@ -315,7 +381,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "森林深处的一座木屋，周围是落叶松和野草丛。屋外挂着晒干的皮毛和草药，空气里是松脂和烟熏的苦香。屋里光线昏暗，木架上摆着瓶瓶罐罐——里面装着叫不上名字的植物根茎、动物的骨骼。这里售卖些奇怪的食材和药品，没人知道店主的身份。",
-    "areaCode": "10_35"
+    "areaCode": "10_35",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "11区·大学城",
@@ -324,7 +392,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "巨大的仓储式超市，层高惊人，货架像森林一样排列。推着比别处大一倍的购物车穿行其间，会有一种富足感。周末的家庭采购日，购物车里堆满了大包装的卫生纸、成箱的饮料、超大份的零食。",
-    "areaCode": "11_36"
+    "areaCode": "11_36",
+    "indoor": true,
+    "traffic": 3
   },
   {
     "bigArea": "11区·大学城",
@@ -333,7 +403,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "高等教育的集中区，没有围墙，教学楼和街区的界限模糊。图书馆24小时开放，咖啡馆里的学生在讨论课题。阳光好的时候，草坪上坐着看书的学生，有人抱着吉他唱歌。",
-    "areaCode": "11_37"
+    "areaCode": "11_37",
+    "indoor": false,
+    "traffic": 4
   },
   {
     "bigArea": "11区·大学城",
@@ -341,10 +413,12 @@
     "owner": [
       "凌"
     ],
-   "isImportant": false,
+    "isImportant": false,
     "isPermanent": true,
     "areaIntro": "大学城边缘的公寓楼，20分钟地铁直达排练室。房间不大，桌面支着办公电脑。厨房台面上摆着各种调料，冰箱里永远囤着食材。凌喜欢在家做饭，然后邀请朋友来玩。",
-    "areaCode": "11_38"
+    "areaCode": "11_38",
+    "indoor": true,
+    "traffic": 0
   },
   {
     "bigArea": "在地铁上",
@@ -353,7 +427,9 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "LF的地铁不算发达，严格来讲只有两条线，但足够连接主要区域。车厢里贴着各种广告——补习班、房产中介、火锅烧烤。下一站还要多久？不知道，但总会到的。",
-    "areaCode": "0_39"
+    "areaCode": "0_39",
+    "indoor": true,
+    "traffic": 4
   },
   {
     "bigArea": "魔鬼鱼号",
@@ -364,6 +440,8 @@
     "isImportant": false,
     "isPermanent": false,
     "areaIntro": "一艘现代化改装的机帆商船，远看上去像从几百年前的海战画里驶出来的幽灵。三根桅杆耸立，船艏雕着张开的魔鬼鱼。原始外表下，黑色涂装的船壳是复合金属，甲板下的货舱装着卫星定位和液压绞盘。",
-    "areaCode": "0_40"
+    "areaCode": "0_40",
+    "indoor": true,
+    "traffic": 2
   }
 ]
