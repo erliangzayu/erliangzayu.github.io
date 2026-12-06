@@ -1,0 +1,123 @@
+{
+  "version": 2,
+  "note": "天气池。季节按月份取（1/5/9春 2/6/10夏 3/7/11秋 4/8/12冬）；一天两段，12:00 切分；第二段 60% 沿用第一段。weight 是各季节内的百分比，每季合计 100。outdoor/indoor 是“往室外/室内跑”的权重倍率，crowd 是人流倍率。extreme 只认四种：龙卷风、沙尘暴、台风天、暴风雪。",
+  "segmentSplit": "12:00",
+  "continuity": 0.6,
+  "extremeCarryover": 0.3,
+  "seasons": {
+    "spring": { "name": "春", "months": [1, 5, 9], "color": "#79a86b", "mood": "风里有青草味" },
+    "summer": { "name": "夏", "months": [2, 6, 10], "color": "#c9884a", "mood": "空气黏得像糖浆" },
+    "autumn": { "name": "秋", "months": [3, 7, 11], "color": "#b5713f", "mood": "天黑得越来越早" },
+    "winter": { "name": "冬", "months": [4, 8, 12], "color": "#6f8fa8", "mood": "说话都带着白气" }
+  },
+  "weathers": [
+    {
+      "id": "clear", "name": "晴朗", "icon": "☀️", "extreme": false,
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "weight": { "spring": 26, "summer": 20, "autumn": 30, "winter": 18 },
+      "outdoor": 1.25, "indoor": 0.90, "crowd": 1.20,
+      "tag": "室外更热闹", "tip": "天光很好，适合在户外多待一会儿。"
+    },
+    {
+      "id": "cloudy", "name": "多云", "icon": "⛅", "extreme": false,
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "weight": { "spring": 20, "summer": 18, "autumn": 20, "winter": 20 },
+      "outdoor": 1.05, "indoor": 1.00, "crowd": 1.00,
+      "tag": "", "tip": "不冷不热，街上人不多不少。"
+    },
+    {
+      "id": "overcast", "name": "阴", "icon": "☁️", "extreme": false,
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "weight": { "spring": 17, "summer": 10, "autumn": 12, "winter": 20 },
+      "outdoor": 0.95, "indoor": 1.05, "crowd": 0.95,
+      "tag": "", "tip": "灰蒙蒙的天，人有点提不起劲。"
+    },
+    {
+      "id": "lightrain", "name": "小雨", "icon": "🌦️", "extreme": false,
+      "seasons": ["spring", "summer", "autumn"],
+      "weight": { "spring": 18, "summer": 16, "autumn": 12, "winter": 0 },
+      "outdoor": 0.60, "indoor": 1.15, "crowd": 0.70,
+      "tag": "撑伞刚好", "tip": "雨丝很细，屋檐下挤着躲雨的人。"
+    },
+    {
+      "id": "heavyrain", "name": "大雨", "icon": "🌧️", "extreme": false,
+      "seasons": ["spring", "summer", "autumn"],
+      "weight": { "spring": 9, "summer": 14, "autumn": 8, "winter": 0 },
+      "outdoor": 0.35, "indoor": 1.25, "crowd": 0.45,
+      "tag": "别忘带伞", "tip": "雨砸在地上，路上几乎没人。"
+    },
+    {
+      "id": "downpour", "name": "暴雨", "icon": "⛈️", "extreme": false,
+      "seasons": ["spring", "summer", "autumn"],
+      "weight": { "spring": 6, "summer": 10, "autumn": 5, "winter": 0 },
+      "outdoor": 0.15, "indoor": 1.30, "crowd": 0.25,
+      "tag": "街上空了", "tip": "雨水顺着排水口打转，谁都不想出门。"
+    },
+    {
+      "id": "tornado", "name": "龙卷风", "icon": "🌪️", "extreme": true,
+      "seasons": ["spring"],
+      "weight": { "spring": 2, "summer": 0, "autumn": 0, "winter": 0 },
+      "outdoor": 0.02, "indoor": 1.35, "crowd": 0.05,
+      "tag": "极端天气", "tip": "风在屋顶上拉扯出尖啸声，全城的门都关死了。"
+    },
+    {
+      "id": "sandstorm", "name": "沙尘暴", "icon": "🏜️", "extreme": true,
+      "seasons": ["spring"],
+      "weight": { "spring": 2, "summer": 0, "autumn": 0, "winter": 0 },
+      "outdoor": 0.10, "indoor": 1.20, "crowd": 0.15,
+      "tag": "极端天气", "tip": "窗台上落了一层细沙，能见度低得吓人。"
+    },
+    {
+      "id": "typhoon", "name": "台风天", "icon": "🌀", "extreme": true,
+      "seasons": ["summer"],
+      "weight": { "spring": 0, "summer": 12, "autumn": 0, "winter": 0 },
+      "outdoor": 0.05, "indoor": 1.30, "crowd": 0.10,
+      "tag": "极端天气", "tip": "风把店招拍得哐哐响，卷帘门都拉下来了。"
+    },
+    {
+      "id": "cooling", "name": "降温", "icon": "🍂", "extreme": false,
+      "seasons": ["autumn"],
+      "weight": { "spring": 0, "summer": 0, "autumn": 13, "winter": 0 },
+      "outdoor": 1.10, "indoor": 1.00, "crowd": 1.05,
+      "tag": "记得添衣", "tip": "突然就凉了，街上的人把外套领子竖起来。"
+    },
+    {
+      "id": "lightsnow", "name": "小雪", "icon": "🌨️", "extreme": false,
+      "seasons": ["winter"],
+      "weight": { "spring": 0, "summer": 0, "autumn": 0, "winter": 22 },
+      "outdoor": 0.70, "indoor": 1.10, "crowd": 0.75,
+      "tag": "", "tip": "雪落在地上就化了，路面湿亮亮的。"
+    },
+    {
+      "id": "heavysnow", "name": "大雪", "icon": "❄️", "extreme": false,
+      "seasons": ["winter"],
+      "weight": { "spring": 0, "summer": 0, "autumn": 0, "winter": 12 },
+      "outdoor": 0.40, "indoor": 1.20, "crowd": 0.50,
+      "tag": "", "tip": "雪把人声都吸走了，街上安静得过分。"
+    },
+    {
+      "id": "hail", "name": "冰雹", "icon": "🧊", "extreme": false,
+      "seasons": ["winter"],
+      "weight": { "spring": 0, "summer": 0, "autumn": 0, "winter": 4 },
+      "outdoor": 0.20, "indoor": 1.25, "crowd": 0.20,
+      "tag": "别站屋檐下", "tip": "冰粒砸在铁皮棚上，响得像有人在敲鼓。"
+    },
+    {
+      "id": "blizzard", "name": "暴风雪", "icon": "🌫️", "extreme": true,
+      "seasons": ["winter"],
+      "weight": { "spring": 0, "summer": 0, "autumn": 0, "winter": 4 },
+      "outdoor": 0.08, "indoor": 1.30, "crowd": 0.10,
+      "tag": "极端天气", "tip": "门一推开就是白的，路灯只在雪雾里留一团黄。"
+    }
+  ],
+  "crowdNoise": {
+    "note": "路人噪声：round(base × 时段系数 × 天气crowd × 抖动0.8~1.2)，裁到 0~8。base 来自 areaData.traffic。",
+    "hourBands": [
+      { "range": "07:00-09:00", "k": 1.3 },
+      { "range": "12:00-13:00", "k": 1.3 },
+      { "range": "17:00-19:00", "k": 1.3 },
+      { "range": "01:00-05:00", "k": 0.2 }
+    ],
+    "max": 8
+  }
+}
