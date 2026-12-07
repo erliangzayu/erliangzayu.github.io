@@ -1106,6 +1106,122 @@
     return null;
   }
 
+  let formEditing = false;
+
+  /* 时间轴边界：00:00 … 24:00（49 个点） */
+  const SLOT_BOUNDS = (() => {
+    const out = TIME_SLOTS.map(s => s.split('–')[0]);
+    out.push('24:00');
+    return out;
+  })();
+
+  function timeSel(kind, sel) {
+    return `<select class="form-${kind} border border-slate-200 rounded px-1 py-0.5 text-[11px] bg-white font-mono">${
+      SLOT_BOUNDS.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${t}</option>`).join('')
+    }</select>`;
+  }
+  function boundIdx(t) { const i = SLOT_BOUNDS.indexOf(t); return i < 0 ? 0 : i; }
+
+  // 读一天的表：48 格 → 每格归属的内容（合并格里所有格同一份）
+  function readDayModel(day) {
+    const m = new Array(TIME_SLOTS.length).fill(null);
+    for (let i = 0; i < TIME_SLOTS.length; i++) {
+      const c = document.getElementById(`cell-${day}-${i}`);
+      if (!c || c.style.display === 'none') continue;
+      const span = Math.max(1, c.rowSpan || 1);
+      const item = {
+        mandatory: (c.querySelector('.cell-main-dropdown') || {}).value === 'mandatory',
+        area: (c.querySelector('.cell-area') || {}).value || '',
+        type: (c.querySelector('.cell-type') || {}).value || '',
+        action: (c.querySelector('.cell-action') || {}).value || '',
+        group: (c.querySelector('.cell-group-id') || {}).value || '1'
+      };
+      item.empty = !item.mandatory && !item.area && !item.action;
+      for (let k = 0; k < span && i + k < TIME_SLOTS.length; k++) m[i + k] = item;
+    }
+    return m;
+  }
+
+  function modelSig(it) {
+    if (!it) return 'null';
+    if (it.empty) return 'E';
+    return (it.mandatory ? 'M' + it.group : 'F|' + it.area + '|' + it.type + '|' + it.action);
+  }
+
+  // 把一天的模型写回表格（先全拆，再按内容合并）
+  function paintDayModel(day, model) {
+    for (let i = 0; i < TIME_SLOTS.length; i++) {
+      const c = document.getElementById(`cell-${day}-${i}`);
+      if (!c) continue;
+      c.style.display = '';
+      c.rowSpan = 1;
+      c.removeAttribute('data-merged-ids');
+      c.classList.remove('bg-slate-50/90', 'border-b-2', 'border-b-blue-500', 'shadow-sm');
+      const btn = c.querySelector('.btn-split');
+      if (btn) btn.classList.add('hidden');
+
+      const it = model[i] || { empty: true };
+      const sel = c.querySelector('.cell-main-dropdown');
+      if (sel) sel.value = it.mandatory ? 'mandatory' : 'fixed';
+      c.querySelector('.cell-area').value = it.empty ? '' : (it.area || '');
+      c.querySelector('.cell-type').value = it.empty ? '' : (it.type || '');
+      c.querySelector('.cell-action').value = it.empty ? '' : (it.action || '');
+      const g = c.querySelector('.cell-group-id');
+      if (g) g.value = it.group || '1';
+      if (sel) handleTypeChange(sel);
+    }
+    let i = 0;
+    while (i < TIME_SLOTS.length) {
+      const sig = modelSig(model[i]);
+      let j = i;
+      while (j + 1 < TIME_SLOTS.length && modelSig(model[j + 1]) === sig) j++;
+      if (j > i) {
+        const master = document.getElementById(`cell-${day}-${i}`);
+        if (master) {
+          master.rowSpan = j - i + 1;
+          const bb = master.querySelector('.btn-split');
+          if (bb) bb.classList.remove('hidden');
+          master.classList.add('bg-slate-50/90', 'border-b-2', 'border-b-blue-500', 'shadow-sm');
+          const ids = [];
+          for (let k = i + 1; k <= j; k++) {
+            const sub = document.getElementById(`cell-${day}-${k}`);
+            if (sub) { sub.style.display = 'none'; ids.push(sub.id); }
+          }
+          master.setAttribute('data-merged-ids', JSON.stringify(ids));
+        }
+      }
+      i = j + 1;
+    }
+    updateStructure();
+  }
+
+  // 改某一段的时间：原段落挪到新区间，被覆盖的其它段落让位
+  function applySegmentTime(day, s0, s1, ns, ne) {
+    if (ne <= ns) { alert('结束时间要晚于开始时间'); return false; }
+    const model = readDayModel(day);
+    const item = model[s0] || { empty: true };
+
+    // 检查会不会把别的整段吃掉（吃掉前先问一声）
+    const victims = new Set();
+    for (let i = ns; i < ne; i++) {
+      const it = model[i];
+      if (!it || it === item || it.empty) continue;
+      // 该段是否整段落在新区间里
+      let first = i, last = i;
+      while (first > 0 && model[first - 1] === it) first--;
+      while (last < TIME_SLOTS.length - 1 && model[last + 1] === it) last++;
+      if (first >= ns && last < ne) victims.add(it);
+    }
+    if (victims.size && !window.confirm(`这个时间会整段覆盖掉 ${victims.size} 段已有安排，继续吗？`)) return false;
+
+    const next = model.slice();
+    for (let i = s0; i < s1; i++) next[i] = null;
+    const copy = Object.assign({}, item);
+    for (let i = ns; i < ne; i++) next[i] = copy;
+    paintDayModel(day, next.map(x => x || { empty: true }));
+    return true;
+  }
+
   function renderFormView() {
     const wrap = document.getElementById('formWrap');
     if (!wrap) return;
@@ -1142,10 +1258,11 @@
 
     wrap.innerHTML = segs.map((s, i) => {
       if (s.mandatory) {
-        return `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+        return `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3" data-seg="${i}">
           <div class="flex items-center gap-2">
             <span class="font-mono text-[11px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">${s.start}-${s.end}</span>
             <span class="text-[11px] text-amber-700 font-semibold">必然随机 · 组 ${s.group}</span>
+            <span class="text-[10px] text-amber-600/70 ml-auto">时段请在「3. 必然随机事件库」里改</span>
             <span class="text-[11px] text-slate-400 ml-auto">分支去「3. 必然随机事件库」填</span>
           </div>
         </div>`;
@@ -1153,7 +1270,7 @@
       if (s.empty) {
         return `<div class="bg-white/60 border border-dashed border-slate-300 rounded-xl p-3" data-seg="${i}">
           <div class="flex items-center gap-2">
-            <span class="font-mono text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${s.start}-${s.end}</span>
+            <span class="flex items-center gap-1">${timeSel('t0', s.start)}<span class="text-slate-400 text-[11px]">→</span>${timeSel('t1', s.end)}</span>
             <input class="form-area flex-1 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="这段空着 · 填地点" list="location-list" value="">
             <input class="form-type w-24 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="type" list="wx-type-list" value="">
             <input class="form-action flex-[2] border border-slate-200 rounded px-2 py-1 text-xs" placeholder="在做的事" value="">
@@ -1162,13 +1279,19 @@
       }
       return `<div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm" data-seg="${i}">
         <div class="flex items-center gap-2 mb-2">
-          <span class="font-mono text-[11px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${s.start}-${s.end}</span>
+          <span class="flex items-center gap-1">${timeSel('t0', s.start)}<span class="text-slate-400 text-[11px]">→</span>${timeSel('t1', s.end)}</span>
           <input class="form-area flex-1 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="地点" list="location-list" value="${escapeAttr(s.area)}">
           <input class="form-type w-24 border border-slate-200 rounded px-2 py-1 text-xs" placeholder="type" list="wx-type-list" value="${escapeAttr(s.type)}">
         </div>
         <input class="form-action w-full border border-slate-200 rounded px-2 py-1 text-xs" placeholder="在做的事" value="${escapeAttr(s.action)}">
       </div>`;
     }).join('') + `<datalist id="wx-type-list">${TYPES.map(t => `<option value="${t}">`).join('')}</datalist>`;
+
+    // 焦点在分段视图内部时不重建 DOM，否则会在点击时把控件换掉（表现为“点不动”）
+    wrap.onfocusin = () => { formEditing = true; };
+    wrap.onmousedown = () => { formEditing = true; };
+    wrap.onmouseup = () => { setTimeout(() => { formEditing = false; }, 0); };
+    wrap.onfocusout = () => { setTimeout(() => { formEditing = !!(wrap.contains && wrap.contains(document.activeElement)); }, 0); };
 
     wrap.querySelectorAll('[data-seg]').forEach(box => {
       const seg = segs[parseInt(box.dataset.seg, 10)];
@@ -1187,6 +1310,18 @@
       bind('.form-area', '.cell-area');
       bind('.form-type', '.cell-type');
       bind('.form-action', '.cell-action');
+
+      const b0 = box.querySelector('.form-t0'), b1 = box.querySelector('.form-t1');
+      if (b0 && b1) {
+        const onTime = () => {
+          const s0 = boundIdx(seg.start), s1 = boundIdx(seg.end);
+          const ns = boundIdx(b0.value), ne = boundIdx(b1.value);
+          if (applySegmentTime(day, s0, s1, ns, ne)) renderFormView();
+          else { b0.value = seg.start; b1.value = seg.end; }
+        };
+        b0.onchange = onTime;
+        b1.onchange = onTime;
+      }
     });
   }
   function escapeAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
@@ -1470,7 +1605,9 @@
     window.updateStructure = function () {
       const ret = _struct.apply(this, arguments);
       const formWrap = document.getElementById('formWrap');
-      if (formWrap && !formWrap.classList.contains('hidden')) renderFormView();
+      const act = document.activeElement;
+      const inForm = act && act.closest && act.closest('#formWrap');
+      if (formWrap && !formWrap.classList.contains('hidden') && !inForm && !formEditing) renderFormView();
       return ret;
     };
   }
