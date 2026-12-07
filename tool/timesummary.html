@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🦁 LionFish城 · 相遇冲突可视化</title>
+<title>LionFish · 相遇冲突可视化</title>
 <style>
 :root{
   --bg:#121212; --card:#1c1c1e; --card-light:#2c2c2e; --border:#3a3a3c;
@@ -877,7 +877,7 @@ function closeDrawer(){
 }
 
 /* ================= 冲突一览 ================= */
-let conflictCache=null;
+let conflictCache=null, conflictSig='';
 function buildConflicts(){
   const out=[];
   // 地点顺序：areaData 顺序 + 未登记
@@ -913,18 +913,37 @@ function buildConflicts(){
   return out;
 }
 
+// 缓存只在“人物 / 图层 / 概率阈值”变化时重算；星期与时段是显示层筛选
+function conflictsNow(){
+  const sig=JSON.stringify([state.persons.slice().sort(),state.layers,state.threshold]);
+  if(!conflictCache||conflictSig!==sig){
+    conflictCache=buildConflicts();
+    conflictSig=sig;
+  }
+  const weeks=state.weeks.slice().sort((a,b)=>a-b);
+  const s0=Math.min(state.slotStart,state.slotEnd), s1=Math.max(state.slotStart,state.slotEnd);
+  return conflictCache.filter(c=>{
+    if(weeks.length && !weeks.includes(c.week)) return false;
+    if(c.end<s0||c.start>s1) return false;
+    return true;
+  });
+}
+
 function renderConflictView(){
-  if(!conflictCache) conflictCache=buildConflicts();
-  const all=conflictCache;
+  const base=conflictsNow();
+  const all=base;
   const filtered=all.filter(c=>state.level==='all'||c.level===state.level);
   const cntDef=all.filter(c=>c.level==='def').length;
   const cntHigh=all.filter(c=>c.level==='high').length;
   const cntLow=all.filter(c=>c.level==='low').length;
-  $('cfSummary').innerHTML=`共 <b style="color:var(--text)">${all.length}</b> 处 · 一定相遇 ${cntDef} · 高概率 ${cntHigh} · 低概率 ${cntLow}`;
+  const s0=Math.min(state.slotStart,state.slotEnd), s1=Math.max(state.slotStart,state.slotEnd);
+  const narrow=(state.weeks.length&&state.weeks.length<7)||s0>0||s1<47;
+  const scope=narrow?` <span style="opacity:.6">（已按星期/时段筛选）</span>`:'';
+  $('cfSummary').innerHTML=`共 <b style="color:var(--text)">${all.length}</b> 处 · 一定相遇 ${cntDef} · 高概率 ${cntHigh} · 低概率 ${cntLow}${scope}`;
 
   if(!filtered.length){
     $('cfList').innerHTML=`<div class="empty" style="position:static;padding:60px 20px">
-      <span class="big">🫧</span><b>没有符合条件的冲突</b><span>放宽相遇等级或人物筛选试试</span></div>`;
+      <span class="big">🫧</span><b>没有符合条件的冲突</b><span>放宽相遇等级、人物、星期或时段的筛选试试</span></div>`;
     return;
   }
 
@@ -973,8 +992,8 @@ function renderConflictView(){
 }
 
 function renderConflictCount(){
-  if(!conflictCache) conflictCache=buildConflicts();
-  $('cfCount').textContent=conflictCache.length?`(${conflictCache.length})`:'';
+  const n=conflictsNow().length;
+  $('cfCount').textContent=n?`(${n})`:'';
 }
 
 /* ================= 提交 & 初始化 ================= */
@@ -1001,7 +1020,7 @@ $('areaSelect').addEventListener('change',e=>{ if(e.target.value){ state.area=e.
 $('threshold').addEventListener('input',e=>{
   state.threshold=+e.target.value;
   $('thresholdVal').textContent=state.threshold+'%';
-  saveState(); renderMatrix();
+  saveState(); renderMatrix(); renderConflictCount();
 });
 $('onlyConflict').onclick=()=>{ state.onlyConflict=!state.onlyConflict; commit(); };
 $('personAll').onclick=()=>{ state.persons=OC_KEYS.slice(); commit(); };
