@@ -1128,9 +1128,7 @@
 
         window.onload = init;
     </script>
-
-    <!-- ===== 天气层 ===== -->
-    <script>
+<script>
 /* ============================================================
    LionFish 天气层 v1  (append-only, 不改动原有逻辑)
    - 一天两段（12:00 切），季节按月份
@@ -1375,51 +1373,50 @@
   }
 
   const _origRandom = window.checkRandomEvent;
-  window.checkRandomEvent = function (oc, now) {
-    if (!WX.cfg || !WX.ready) return _origRandom ? _origRandom(oc, now) : { isRandom: false, schedule: null, isMandatory: false };
-    const wx = weatherNow();
-    if (!wx) return _origRandom ? _origRandom(oc, now) : { isRandom: false, schedule: null, isMandatory: false };
 
-    let events = (oc.randomEvents || []).filter(e => e.week && e.week.includes(now.week) && inRangeOf(e.timeRange, now));
-    if (!events.length && !(oc.weatherPlan && (oc.weatherPlan.randomRules || []).length)) return { isRandom: false, schedule: null, isMandatory: false };
+  /* 从「天气话术池」里按 地点+type 取一句；找不到就退到只有地点的条目 */
+  function poolLines(oc, rule) {
+    const pool = (oc.weatherPlan && oc.weatherPlan.actionPool) || {};
+    const keys = [`${rule.area}||${rule.type || ''}`, `${rule.area}||`, rule.area];
+    for (const k of keys) {
+      const v = pool[k];
+      if (Array.isArray(v) && v.length) return v;
+      if (typeof v === 'string' && v.trim()) return v;
+    }
+    return '';
+  }
+
+  function weatherAction(oc, rule, dk) {
+    const direct = rule.action;
+    const hasDirect = Array.isArray(direct) ? direct.length > 0 : !!(direct && String(direct).trim());
+    const src = hasDirect ? direct : poolLines(oc, rule);
+    return pickAction(src, `${oc.name}|${rule.id || rule.area}|${dk}`);
+  }
+
+  window.checkRandomEvent = function (oc, now) {
+    const empty = { isRandom: false, schedule: null, isMandatory: false };
+    if (!WX.cfg || !WX.ready) return _origRandom ? _origRandom(oc, now) : empty;
+    const wx = weatherNow();
+    if (!wx) return _origRandom ? _origRandom(oc, now) : empty;
 
     const plan = oc.weatherPlan || {};
     const dk = curDateKey();
-    const rules = (plan.randomRules || []).filter(r =>
-      r.when && weatherMatch(r.when.weather, wx) && inRangeOf(r.when.timeRange, now) &&
+
+    /* ① 天气专属事件：每条各自独立掷骰，互不影响 */
+    const wxEvents = (plan.events || []).filter(r =>
+      r && r.when && Number(r.chance) > 0 && weatherMatch(r.when.weather, wx) &&
+      inRangeOf(r.when.timeRange, now) &&
       (!r.when.week || !r.when.week.length || r.when.week.includes(now.week))
     );
 
-    // 整组取消
-    const bannedGroups = rules.filter(r => r.mode === 'cancelGroup').map(r => r.when.timeRange);
-    events = events.filter(e => !bannedGroups.includes(e.timeRange));
+    /* ② 原版真随机事件（只受天气的室内/室外系数轻微影响） */
+    const baseEvents = (oc.randomEvents || []).filter(e => e.week && e.week.includes(now.week) && inRangeOf(e.timeRange, now));
 
-    // 新增
-    rules.filter(r => r.mode === 'add').forEach(r => {
-      if (!rollChance(oc, r, dk)) return;
-      events.push({
-        week: [now.week], timeRange: r.when.timeRange,
-        probability: r.weight === undefined ? 30 : Number(r.weight),
-        area: r.area, type: r.type || 'rest',
-        action: pickAction(r.action, `${oc.name}|${r.id || ''}|${dk}|${r.when.timeRange}`),
-        tip: r.tip || '', persist: true, weatherEvent: true
-      });
-    });
+    if (!wxEvents.length && !baseEvents.length) return empty;
 
-    if (!events.length) return { isRandom: false, schedule: null, isMandatory: false };
+    const segRange = wxEvents.length ? wxEvents[0].when.timeRange : baseEvents[0].timeRange;
+    const cacheKey = `lf_rand3_${oc.name}_${dk}_${wx.id}_${now.hour < 12 ? 'am' : 'pm'}_${segRange}`;
 
-    // 权重调制
-    events.forEach(e => {
-      let w = Number(e.probability) || 0;
-      rules.forEach(r => {
-        if (r.mode === 'boost' && matchArea(r, e)) w *= (Number(r.multiplier) || 1.5);
-        if (r.mode === 'ban' && matchArea(r, e)) w = 0;
-      });
-      w *= isIndoor(e.area) ? (wx.indoor || 1) : (wx.outdoor || 1);
-      e._w = Math.max(0, w);
-    });
-
-    const cacheKey = `lf_rand2_${oc.name}_${dk}_${wx.id}_${now.hour < 12 ? 'am' : 'pm'}_${events[0].timeRange}`;
     let hitEvent = null, fromCache = false;
     try {
       const raw = localStorage.getItem(cacheKey);
@@ -1427,24 +1424,53 @@
     } catch (e) { }
 
     if (!fromCache) {
-      const mand = events.filter(e => e.isMandatory);
-      if (mand.length) {
-        const total = mand.reduce((a, e) => a + e._w, 0);
-        if (total > 0) {
-          let x = Math.random() * total;
-          for (const e of mand) { x -= e._w; if (x <= 0) { hitEvent = e; break; } }
-        }
-      } else {
-        const pool = events.filter(e => e._w > 0);
-        if (pool.length) {
-          const pick = pool[Math.floor(Math.random() * pool.length)];
-          if (Math.random() * 100 < Math.min(100, pick._w)) hitEvent = pick;
+      const hits = [];
+      wxEvents.forEach(r => {
+        const roll = rng(`wxev|${oc.name}|${r.id || (r.area + r.when.timeRange)}|${dk}`)() * 100;
+        if (roll < Math.min(100, Number(r.chance))) hits.push(r);
+      });
+
+      if (hits.length) {
+        hits.sort((x, y) => Number(y.chance) - Number(x.chance));
+        const r = hits[0];
+        hitEvent = {
+          area: r.area, type: r.type || 'rest',
+          action: weatherAction(oc, r, dk),
+          tip: r.tip || '',
+          timeRange: r.when.timeRange,
+          weatherEvent: true, isMandatory: false
+        };
+      } else if (baseEvents.length) {
+        const weighted = baseEvents.map(e => {
+          let w = Number(e.probability) || 0;
+          w *= isIndoor(e.area) ? (wx.indoor || 1) : (wx.outdoor || 1);
+          return { e, w: Math.max(0, w) };
+        });
+        const mand = weighted.filter(x => x.e.isMandatory);
+        if (mand.length) {
+          const total = mand.reduce((a, x) => a + x.w, 0);
+          if (total > 0) {
+            let t = Math.random() * total;
+            for (const x of mand) { t -= x.w; if (t <= 0) { hitEvent = x.e; break; } }
+          }
+        } else {
+          const pool = weighted.filter(x => x.w > 0);
+          if (pool.length) {
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (Math.random() * 100 < Math.min(100, pick.w)) hitEvent = pick.e;
+          }
         }
       }
-      try { localStorage.setItem(cacheKey, JSON.stringify(hitEvent ? { area: hitEvent.area, type: hitEvent.type, action: hitEvent.action, tip: hitEvent.tip, isMandatory: !!hitEvent.isMandatory, timeRange: hitEvent.timeRange, weatherEvent: !!hitEvent.weatherEvent } : null)); } catch (e) { }
+
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(hitEvent ? {
+          area: hitEvent.area, type: hitEvent.type, action: hitEvent.action, tip: hitEvent.tip,
+          isMandatory: !!hitEvent.isMandatory, timeRange: hitEvent.timeRange, weatherEvent: !!hitEvent.weatherEvent
+        } : null));
+      } catch (e) { }
     }
 
-    if (!hitEvent) return { isRandom: false, schedule: null, isMandatory: false };
+    if (!hitEvent) return empty;
 
     const [sa, sb] = hitEvent.timeRange.split('-');
     const result = {
@@ -1476,13 +1502,20 @@
     return 1;
   }
 
+  let crowdTick = 0;   /* 每次刷新 +1，让人流有小幅自然浮动 */
+
   function crowdOf(areaName, now) {
     const a = (typeof areaData !== 'undefined' ? areaData : []).find(x => x.smallArea === areaName);
     const base = a && typeof a.traffic === 'number' ? a.traffic : 1;
     const wx = weatherNow();
-    const jitter = 0.8 + rng(`crowd|${curDateKey()}|${areaName}|${now.hour}`)() * 0.4;
     const max = (WX.cfg.crowdNoise && WX.cfg.crowdNoise.max) || 8;
-    return Math.max(0, Math.min(max, Math.round(base * bandK(now) * (wx ? wx.crowd : 1) * jitter)));
+    const stable = base * bandK(now) * (wx ? wx.crowd : 1) * (0.8 + rng(`crowd|${curDateKey()}|${areaName}|${now.hour}`)() * 0.4);
+    const r0 = Math.round(stable);
+    if (r0 <= 0) return 0;
+    /* 在稳定值上 ±1，逐次刷新都会变一点点 */
+    const t = rng(`crowdt|${curDateKey()}|${areaName}|${now.hour}|${crowdTick}`)();
+    const n = r0 + (t < 0.24 ? -1 : t > 0.76 ? 1 : 0);
+    return Math.max(0, Math.min(max, n));
   }
 
   function placeStatus(areaName, now) {
@@ -1599,7 +1632,7 @@
     // 公共空间（公园/码头/学校这类）没有“营业”概念，只保留人流与天气
     const bizRow = (meta && meta.type === '公共')
       ? ''
-      : `<div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊'}</b></div>`;
+      : `<div class="wx-area-row"><span>今日营业</span><b class="${st.open ? '' : 'shut'}">${st.open ? '开着' : '打烊 · ' + st.reason}</b></div>`;
     box.innerHTML = `
       ${bizRow}
       <div class="wx-area-row"><span>街上人流</span><b>${st.crowd === 0 ? '空无一人' : '另有 ' + st.crowd + ' 个陌生人'}</b></div>
@@ -1666,7 +1699,7 @@
   WX.reroll = function () {
     try {
       Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('lf_wx2_' + curDateKey()) || k.startsWith('lf_rand2_')) localStorage.removeItem(k);
+        if (k.startsWith('lf_wx2_' + curDateKey()) || k.startsWith('lf_rand')) localStorage.removeItem(k);
       });
     } catch (e) { }
     Object.keys(MEMO).forEach(k => delete MEMO[k]);
@@ -1677,6 +1710,7 @@
 
   /* ---------------- 刷新 ---------------- */
   function refresh() {
+    crowdTick++;
     try { renderWeatherBar(); } catch (e) { }
     try { if (window.renderOC) window.renderOC(); } catch (e) { }
     try { if (window.renderOwnerSidebar) window.renderOwnerSidebar(); } catch (e) { }
@@ -1720,6 +1754,12 @@
       const d = dayWeather();
       refresh();
       buildDebug();
+      /* 每 25 秒清点一次人流，数字会小幅变化，不会跳得离谱 */
+      setInterval(() => {
+        crowdTick++;
+        try { renderAreaBox(); } catch (e) { }
+        try { if (window.renderOwnerSidebar) window.renderOwnerSidebar(); } catch (e) { }
+      }, 25000);
       if (d) {
         const txt = `🌦️ 今日 ${d.w0.icon}${d.w0.name} / ${d.w1.icon}${d.w1.name}`;
         if (window.showTip) showTip(txt, 'normal');
