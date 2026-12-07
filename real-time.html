@@ -784,8 +784,9 @@
             <div class="oc-grid">
                 ${ocListFiltered.map(item => {
                     const {oc, schedule, isRandom, isMandatory, endTime} = item;
-                    const actionText = schedule.action || '暂无状态';
-                    const randomAction = getLocationRandomAction(oc, currentSmallArea, schedule.type) || actionText;
+                    const poolAction = schedule.poolAction || '';
+                    const actionText = schedule.action || poolAction || '暂无状态';
+                    const randomAction = poolAction || getLocationRandomAction(oc, currentSmallArea, schedule.type) || actionText;
                     const randomClass = isRandom ? 'random' : '';
                     const tagClass = isMandatory ? 'mandatory-tag' : 'laser-tag';
                     const randomTag = isRandom ? `<div class="oc-random-tag ${tagClass}">随机事件</div>` : '';
@@ -1386,11 +1387,15 @@
     return '';
   }
 
-  function weatherAction(oc, rule, dk) {
+  /* 两条线分开：action → 悬浮窗“行为”，poolAction → 头像下面那句 */
+  function weatherTexts(oc, rule, dk) {
     const direct = rule.action;
     const hasDirect = Array.isArray(direct) ? direct.length > 0 : !!(direct && String(direct).trim());
-    const src = hasDirect ? direct : poolLines(oc, rule);
-    return pickAction(src, `${oc.name}|${rule.id || rule.area}|${dk}`);
+    const seed = `${oc.name}|${rule.id || rule.area}|${dk}`;
+    return {
+      action: hasDirect ? pickAction(direct, seed + '|act') : '',
+      poolAction: pickAction(poolLines(oc, rule), seed + '|pool')
+    };
   }
 
   window.checkRandomEvent = function (oc, now) {
@@ -1433,9 +1438,10 @@
       if (hits.length) {
         hits.sort((x, y) => Number(y.chance) - Number(x.chance));
         const r = hits[0];
+        const texts = weatherTexts(oc, r, dk);
         hitEvent = {
           area: r.area, type: r.type || 'rest',
-          action: weatherAction(oc, r, dk),
+          action: texts.action, poolAction: texts.poolAction,
           tip: r.tip || '',
           timeRange: r.when.timeRange,
           weatherEvent: true, isMandatory: false
@@ -1464,7 +1470,8 @@
 
       try {
         localStorage.setItem(cacheKey, JSON.stringify(hitEvent ? {
-          area: hitEvent.area, type: hitEvent.type, action: hitEvent.action, tip: hitEvent.tip,
+          area: hitEvent.area, type: hitEvent.type, action: hitEvent.action,
+          poolAction: hitEvent.poolAction, tip: hitEvent.tip,
           isMandatory: !!hitEvent.isMandatory, timeRange: hitEvent.timeRange, weatherEvent: !!hitEvent.weatherEvent
         } : null));
       } catch (e) { }
